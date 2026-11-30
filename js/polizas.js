@@ -863,6 +863,24 @@ function _instalarPolizasInterno(crudas, modo) {
     renderizarTabla();
     actualizarPaginacion();
     aplicarFiltrosDeInicio();
+    precalentarIndiceBusqueda(todasLasPolizas);
+}
+
+// Calcula el índice de búsqueda de todas las pólizas en segundo plano, por lotes, cediendo el hilo.
+// Así la primera búsqueda/filtro no paga el coste de miles de filas de golpe. No altera el primer pintado.
+let _precalentandoIndice = 0;
+function precalentarIndiceBusqueda(lista) {
+    if (typeof window.procesarPorLotes !== 'function') return;
+    const id = ++_precalentandoIndice;
+    const t0 = performance.now();
+    setTimeout(async () => {
+        try {
+            await window.procesarPorLotes(lista, (p) => {
+                if (id === _precalentandoIndice) indiceBusquedaPoliza(p);
+            }, 30);
+            dbg.info('[pólizas] índice de búsqueda precalculado (' + lista.length + ' filas, ' + Math.round(performance.now() - t0) + ' ms)');
+        } catch (e) { /* es solo una optimización */ }
+    }, 0);
 }
 
 /*
