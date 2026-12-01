@@ -48,11 +48,24 @@
 
   async function cargarPortales() {
     const base = maestro || todasLasPolizasAnalisis || [];
-    const ids = [...new Set(base.map((p) => p.clientes?.id).filter(Boolean))].filter((id) => !(id in portalDe));
-    for (let i = 0; i < ids.length; i += 500) {
-      const { data, error } = await sb().from('clientes').select('id, portal').in('id', ids.slice(i, i + 500));
-      if (error) throw error;
-      (data || []).forEach((c) => { portalDe[c.id] = c.portal || 'Sin portal'; });
+    // analisis.js ya trae clientes.portal en la consulta principal: no hacen falta más peticiones
+    const faltan = new Set();
+    base.forEach((p) => {
+      const c = p.clientes;
+      if (!c || !c.id) return;
+      if ('portal' in c) portalDe[c.id] = c.portal || 'Sin portal';
+      else if (!(c.id in portalDe)) faltan.add(c.id);
+    });
+    // Respaldo (solo si los datos no traen portal): peticiones en paralelo, en bloques de 500
+    const ids = [...faltan];
+    if (ids.length) {
+      const bloques = [];
+      for (let i = 0; i < ids.length; i += 500) bloques.push(ids.slice(i, i + 500));
+      const res = await Promise.all(bloques.map((b) => sb().from('clientes').select('id, portal').in('id', b)));
+      res.forEach(({ data, error }) => {
+        if (error) throw error;
+        (data || []).forEach((c) => { portalDe[c.id] = c.portal || 'Sin portal'; });
+      });
     }
     pintarFiltros();
   }

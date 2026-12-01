@@ -125,13 +125,66 @@ document.addEventListener('DOMContentLoaded', async () => {
 // CARGA DE DATOS
 // ============================================
 
-async function cargarDatosAnalisis() {
+// ---- Caché (memoria + sessionStorage, TTL 5 min) para no recargar todo al volver a la pestaña
+const ANALISIS_CACHE_TTL = 5 * 60 * 1000;
+let analisisCacheMem = null; // { clave, ts, polizas, revision }
+
+function claveCacheAnalisis() {
+    return `ss_analisis_v1:${datosUsuario?.id || datosUsuario?.nombre || ''}:${esOperadorSimple ? 's' : 'a'}`;
+}
+
+function leerCacheAnalisis() {
+    const clave = claveCacheAnalisis();
+    const vigente = c => c && c.clave === clave && (Date.now() - c.ts) < ANALISIS_CACHE_TTL;
+    if (vigente(analisisCacheMem)) return analisisCacheMem;
+    try {
+        const raw = sessionStorage.getItem(clave);
+        if (raw) {
+            const c = JSON.parse(raw);
+            if (vigente(c)) { analisisCacheMem = c; return c; }
+        }
+    } catch (e) { dbg.warn('[analisis] caché ilegible:', e?.message); }
+    return null;
+}
+
+function guardarCacheAnalisis(polizas, revision) {
+    const c = { clave: claveCacheAnalisis(), ts: Date.now(), polizas, revision };
+    analisisCacheMem = c;
+    try { sessionStorage.setItem(c.clave, JSON.stringify(c)); }
+    catch (e) { dbg.warn('[analisis] no cabe en sessionStorage (solo memoria):', e?.message); }
+}
+
+// Trae todas las filas paginando con .range (el servidor corta en max-rows, normalmente 1000).
+// construir(opciones) debe devolver una consulta NUEVA, con orden estable. La 1ª página pide el
+// total (count exacto) y el resto de páginas se piden en paralelo.
+async function traerTodoPaginado(construir, tam = 1000) {
+    const primera = await construir({ count: 'exact' }).range(0, tam - 1);
+    if (primera.error) throw primera.error;
+    const filas = primera.data || [];
+    const total = primera.count;
+    if (typeof total !== 'number' || filas.length >= total) return filas;
+    // Si el servidor devolvió menos que lo pedido, ese es su límite real por página
+    const paso = filas.length || tam;
+    const desdes = [];
+    for (let d = paso; d < total; d += paso) desdes.push(d);
+    const resto = await Promise.all(desdes.map(async d => {
+        const r = await construir().range(d, d + paso - 1);
+        if (r.error) throw r.error;
+        return r.data || [];
+    }));
+    return filas.concat(...resto);
+}
+
+async function cargarDatosAnalisis(forzar = false) {
     mostrarCargando();
 
     try {
-        let query = supabaseClient
-            .from('polizas')
-            .select(`
+        const cache = forzar ? null : leerCacheAnalisis();
+        if (cache) {
+            todasLasPolizasAnalisis = cache.polizas;
+            todaLaRevisionMercado = cache.revision;
+        } else {
+        const colsPolizas = `
                 id,
                 numero_poliza,
                 estado_compania,
@@ -142,7 +195,7 @@ async function cargarDatosAnalisis() {
                 compania,
                 prima,
                 fecha_efectividad,
-                clientes (
+                clientes!inner (
                     id,
                     nombres,
                     apellidos,
@@ -152,6 +205,7 @@ async function cargarDatosAnalisis() {
                     telefono1,
                     archivado,
                     ssn,
+                    portal,
                     pagos_mensuales_cliente (
                         anio,
                         enero,
@@ -175,34 +229,40 @@ async function cargarDatosAnalisis() {
                     observacion
                 )
                 
-            `)
-        if (esOperadorSimple) {
-            query = query.eq('operador_nombre', datosUsuario.nombre);
-        }
+            `;
 
-        const { data, error } = await query;
-        if (error) throw error;
+        // Pólizas (paginadas; clientes archivados descartados en el servidor) y revisión de mercado, en paralelo
+        const pPolizas = traerTodoPaginado(opts => {
+            let q = supabaseClient.from('polizas').select(colsPolizas, opts)
+                // clientes.archivado nulo o false (equivale a !archivado)
+                .or('archivado.is.null,archivado.eq.false', { referencedTable: 'clientes', foreignTable: 'clientes' })
+                .order('id');
+            if (esOperadorSimple) q = q.eq('operador_nombre', datosUsuario.nombre);
+            return q;
+        });
+        const pRevision = (async () => {
+            let r = await supabaseClient.from('revision_mercado')
+                .select('estado_mercado, recuperado, fecha_ingreso, fecha_recuperacion, operador_nombre');
+            if (r.error) {
+                // Si la tabla no tiene operador_nombre, carga sin esa columna
+                r = await supabaseClient.from('revision_mercado')
+                    .select('estado_mercado, recuperado, fecha_ingreso, fecha_recuperacion');
+            }
+            if (r.error) {
+                console.error('Error cargando revision_mercado:', r.error?.message);
+                return [];
+            }
+            return r.data || [];
+        })();
+        const [data, revision] = await Promise.all([pPolizas, pRevision]);
 
-        // Filtrar archivados
+        // Filtros que siguen en JS (conservan filas con operador_nombre nulo, como antes)
         todasLasPolizasAnalisis = (data || []).filter(p =>
             p.clientes && !p.clientes.archivado && p.operador_nombre !== 'Jostyn Aragón' &&
             p.operador_nombre !== 'Jostyn Aragon' && p.estado_mercado !== "Cancelado a P.C"
         );
-
-        let { data: revisionData, error: revisionError } = await supabaseClient
-            .from('revision_mercado')
-            .select('estado_mercado, recuperado, fecha_ingreso, fecha_recuperacion, operador_nombre');
-        if (revisionError) {
-            // Si la tabla no tiene operador_nombre, carga sin esa columna
-            ({ data: revisionData, error: revisionError } = await supabaseClient
-                .from('revision_mercado')
-                .select('estado_mercado, recuperado, fecha_ingreso, fecha_recuperacion'));
-        }
-
-        if (revisionError) {
-            console.error('Error cargando revision_mercado:', revisionError?.message);
-        } else {
-            todaLaRevisionMercado = revisionData || [];
+        todaLaRevisionMercado = revision;
+        guardarCacheAnalisis(todasLasPolizasAnalisis, todaLaRevisionMercado);
         }
 
         // Pre-calcular scoring para todos
@@ -1339,16 +1399,22 @@ async function cargarRendimientoEspecifico() {
     );
 }
 
-// Meta de ventas: tabla metas_ventas (operador_nombre, anio, mes, meta).
-// Si la tabla no existe o no hay metas cargadas, devuelve null.
+// Meta de ventas: tabla metas_ventas (id, mes date, tipo text, operador text, meta int).
+// Las ventas de esta vista son registros nuevos -> tipo 'nuevas' (mismo criterio que
+// trazabilidad.js). operador '' = meta global (sin vendedores seleccionados).
+// Si no hay metas cargadas devuelve null; los errores se registran con dbg.warn.
 async function obtenerMetaVentas(vendedores, anio, mes) {
     try {
-        let q = supabaseClient.from('metas_ventas').select('operador_nombre, meta').eq('anio', anio).eq('mes', mes);
-        if (vendedores) q = q.in('operador_nombre', vendedores);
+        const mesISO = `${anio}-${String(mes).padStart(2, '0')}-01`;
+        let q = supabaseClient.from('metas_ventas').select('operador, tipo, meta')
+            .eq('mes', mesISO).eq('tipo', 'nuevas');
+        q = vendedores ? q.in('operador', vendedores) : q.eq('operador', '');
         const { data, error } = await q;
-        if (error || !data || data.length === 0) return null;
+        if (error) { dbg.warn('[analisis] metas_ventas:', error.message); return null; }
+        if (!data || data.length === 0) return null;
         return data.reduce((s, m) => s + (Number(m.meta) || 0), 0) || null;
-    } catch {
+    } catch (e) {
+        dbg.warn('[analisis] metas_ventas:', e?.message);
         return null;
     }
 }

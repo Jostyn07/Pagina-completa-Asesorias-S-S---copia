@@ -134,7 +134,7 @@
       const { data, error } = await sb().rpc('ranking_renovaciones_portales', { p_anio: anio });
       if (error) throw error;
       portales = (data || []).map((p) => ({ nombre: p.portal, n: Number(p.renovaciones) || 0 }));
-    } catch (e) { portales = []; }
+    } catch (e) { dbg.warn('[ranking] portales:', e?.message || e); portales = []; }
     cont.innerHTML = portales.map((p) => `
       <label class="rk-portal${apagados.has(p.nombre) ? ' off' : ''}">
         <input type="checkbox" data-portal="${esc(p.nombre)}" ${apagados.has(p.nombre) ? '' : 'checked'}>
@@ -153,9 +153,18 @@
     const params = { p_anio: anio };
     if (portales.length && activos.length < portales.length) params.p_portales = activos;
     let { data, error } = await sb().rpc('ranking_renovaciones', params);
-    if (error && params.p_portales) ({ data, error } = await sb().rpc('ranking_renovaciones', { p_anio: anio }));
+    // Reintento sin portales SOLO si la función en la base no acepta p_portales (no existe esa firma);
+    // un timeout o un error de permiso no se reintentan (duplicaría la espera).
+    if (error && params.p_portales && (error.code === 'PGRST202' || error.code === '42883')) {
+      ({ data, error } = await sb().rpc('ranking_renovaciones', { p_anio: anio }));
+    }
     if (error) {
-      cuerpo.innerHTML = `<tr><td colspan="6" class="rk-vacio">No se pudo cargar: ${esc(error.message)}</td></tr>`;
+      dbg.warn('[ranking] error:', error.code, error.message);
+      const sinPermiso = error.code === '42501' || /permiso/i.test(error.message || '');
+      const msg = sinPermiso
+        ? 'No tienes permiso para ver el ranking de renovaciones.'
+        : 'No se pudo cargar el ranking. Inténtalo de nuevo en unos minutos; si persiste, avisa al administrador.';
+      cuerpo.innerHTML = `<tr><td colspan="6" class="rk-vacio">${msg}</td></tr>`;
       return;
     }
     const filas = data || [];
