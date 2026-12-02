@@ -2,3 +2,5 @@
 .mcp.json
 sql
 supabase
+.codex/
+AGENTS.md

@@ -1,22 +1,24 @@
 /* ============================================================================
  * Ruta en el repo: js/tipo_registro_renovada.js
- * Tipos de registro nuevos: "Nueva renovada" y "Renovada".
+ * Tipo de registro "Renovada" (y "Nueva renovada" como valor heredado).
  *   - Para clientes que no están en la plataforma y quedan efectivos para el
  *     próximo año.
- *   - cliente_crear: al elegir cualquiera de los dos, las fechas pasan solas a
+ *   - cliente_crear: solo se ofrece "Renovada". Al elegirla, las fechas pasan
+ *     solas a
  *       Efectividad / Inicial = 01/01 del próximo año
  *       Final                 = 12/31 del próximo año
  *     (hoy: 01/01/2027 – 12/31/2027). Al volver a Nuevo / Venta con registro,
  *     se recalculan como siempre.
- *   - cliente_editar y cliente_recuperado-cambioDeVida: solo agrega las dos
- *     opciones a la lista para que se vean en los clientes que las tengan.
+ *   - cliente_editar y cliente_recuperado-cambioDeVida: agrega "Renovada" y
+ *     "Nueva renovada" a la lista; esta última queda solo como valor heredado
+ *     para que se vea en los clientes antiguos que la tengan guardada.
  * Cómo se cuentan (Nueva renovada = nueva; Renovada = renovación) lo define
  * el SQL de conteo. Se carga DESPUÉS del js de la página.
  * ==========================================================================*/
 (function () {
   'use strict';
-  const NUEVOS = [['Nueva renovada', 'Nueva renovada'], ['Renovada', 'Renovada']];
   const ES_CREAR = /cliente_crear\.html/.test(location.pathname);
+  const NUEVOS = ES_CREAR ? [['Renovada', 'Renovada']] : [['Nueva renovada', 'Nueva renovada'], ['Renovada', 'Renovada']];
 
   function agregarOpciones() {
     const sel = document.getElementById('tipoRegistro');
