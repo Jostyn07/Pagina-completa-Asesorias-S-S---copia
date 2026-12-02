@@ -37,6 +37,13 @@ async function handleLogin(event) {
         return;
     }
     
+    // Token de Cloudflare Turnstile
+    const captchaToken = window.turnstile?.getResponse();
+    if (!captchaToken) {
+        alert('Por favor, completa la verificación de seguridad');
+        return;
+    }
+
     // Deshabilitar botón mientras procesa
     btnLogin.disabled = true;
     btnLogin.textContent = 'Iniciando sesión...';
@@ -49,7 +56,8 @@ async function handleLogin(event) {
         // ==========================================
         const { data: authData, error: authError } = await supabaseClient.auth.signInWithPassword({
             email: email,
-            password: password
+            password: password,
+            options: { captchaToken }
         });
         
         if (authError) {
@@ -107,6 +115,8 @@ async function handleLogin(event) {
     } catch (error) {
         // console.error('❌ Error en login:', error?.message);
         alert(`Error al iniciar sesión: ${error.message}`);
+        // El token es de un solo uso
+        window.turnstile?.reset();
         
         // Rehabilitar botón
         btnLogin.disabled = false;

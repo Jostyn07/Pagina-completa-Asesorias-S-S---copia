@@ -180,7 +180,8 @@ async function guardarUsuario(event) {
     const rol = document.getElementById('rol').value;
     const activo = document.getElementById('activo').checked;
     const portales = obtenerPortalesSeleccionados();
-    
+    let captchaToken = null; // Se llena solo al crear usuario
+
     if (!nombre || !email || !rol) {
         alert('⚠️ Por favor completa todos los campos obligatorios');
         return;
@@ -223,11 +224,19 @@ async function guardarUsuario(event) {
                 return;
             }
             
+            // Token de Cloudflare Turnstile
+            captchaToken = window.turnstile?.getResponse();
+            if (!captchaToken) {
+                alert('Por favor, completa la verificación de seguridad');
+                return;
+            }
+
             // 1. Crear usuario en Auth
             const { data: authData, error: authError } = await supabaseClient.auth.signUp({
                 email,
                 password,
                 options: {
+                    captchaToken,
                     data: {
                         nombre,
                         rol
@@ -262,6 +271,9 @@ async function guardarUsuario(event) {
     } catch (error) {
         console.error('❌ Error:', error?.message);
         alert('Error al guardar usuario: ' + error.message);
+    } finally {
+        // El token es de un solo uso: reset tras cada intento de creación
+        if (captchaToken) window.turnstile?.reset();
     }
 }
 

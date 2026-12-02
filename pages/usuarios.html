@@ -376,6 +376,11 @@
                                 </div>
                             </label>
 
+                    <!-- Cloudflare Turnstile (CAPTCHA) -->
+                    <div style="display:flex;justify-content:center;margin:10px 0;">
+                        <div class="cf-turnstile" data-sitekey="0x4AAAAAAGdRzsBhqr3IUWqw" data-language="es"></div>
+                    </div>
+
                     <div class="modal-footer">
                         <button type="button" class="btn-secondary" onclick="cerrarModal()">
                             Cancelar
@@ -391,6 +396,7 @@
     </div>
 
     <!-- SCRIPTS -->
+    <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="../js/depurar.js"></script>
     <script src="../js/supabase_config.js"></script>
