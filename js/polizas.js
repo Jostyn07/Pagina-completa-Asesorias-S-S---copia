@@ -738,6 +738,115 @@ function _maxUpdatedAt(filas) {
     return max;
 }
 
+// ---------- Marca de última sincronización y registro (hora del SERVIDOR, no la del PC) ----------
+const POLIZAS_LS_ULTIMA_SYNC = 'ss_polizas_ultima_sync';
+const POLIZAS_LS_SYNC_LOG = 'ss_polizas_sync_log';
+const POLIZAS_SYNC_LOG_MAX = 20;
+const POLIZAS_OCULTA_MIN_MS = 60 * 1000;     // volver a la pestaña tras más de esto oculta: se sincroniza
+let _estadoSync = null;                      // { filas (crudas sin filtrar), marca (ISO servidor), cargaCompletaEn }
+let _ocultoDesde = 0;
+
+// Hora del servidor leída de la cabecera Date de una petición mínima (PostgREST expone Date por CORS).
+// Nunca rechaza: devuelve null si no se puede (se usa entonces el respaldo de _calcularMarcaSync).
+async function obtenerHoraServidor() {
+    let timer = null;
+    // Si en esta sesión ya se vio que la cabecera Date no es legible (CORS), no se repite la petición
+    try { if (sessionStorage.getItem('ss_polizas_sin_date') === '1') return null; } catch (e) { /* nada */ }
+    try {
+        const url = supabaseClient.supabaseUrl || (typeof SUPABASE_URL !== 'undefined' ? SUPABASE_URL : null);
+        const clave = supabaseClient.supabaseKey;
+        if (!url || !clave) return null;
+        const { data } = await supabaseClient.auth.getSession();
+        const token = data?.session?.access_token || clave;
+        const ctrl = new AbortController();
+        timer = setTimeout(() => ctrl.abort(), 3000);
+        const r = await fetch(`${url}/rest/v1/polizas?select=id&limit=0`, {
+            method: 'HEAD', cache: 'no-store', signal: ctrl.signal,
+            headers: { apikey: clave, Authorization: `Bearer ${token}` }
+        });
+        const t = Date.parse(r.headers.get('date') || '');
+        if (isNaN(t)) {
+            // Cabecera no expuesta por CORS: se recuerda para no volver a pedirla
+            try { sessionStorage.setItem('ss_polizas_sin_date', '1'); } catch (e) { /* nada */ }
+            return null;
+        }
+        return new Date(t).toISOString();
+    } catch (e) { return null; }
+    finally { if (timer) clearTimeout(timer); }
+}
+
+// Marca a guardar: hora del servidor; si no hay, el mayor updated_at recibido sin pasar del inicio de la
+// consulta (un PC adelantado que escribe updated_at "en el futuro" no debe adelantar la marca).
+function _calcularMarcaSync(horaServidor, filas, inicioConsultaMs) {
+    if (horaServidor) return horaServidor;
+    const max = _maxUpdatedAt(filas);
+    const tope = new Date(inicioConsultaMs).toISOString();
+    if (!max) return tope;
+    return max < tope ? max : tope;
+}
+
+function _leerRegistroSync() {
+    try {
+        const r = JSON.parse(localStorage.getItem(POLIZAS_LS_SYNC_LOG) || '[]');
+        return Array.isArray(r) ? r : [];
+    } catch (e) { return []; }
+}
+
+// Añade una entrada (hora de servidor, modo cache/delta/completa, nº de cambios, ms) y guarda la marca.
+// Devuelve el registro actualizado (para guardarlo también dentro de la caché IndexedDB).
+function registrarSyncPolizas({ marca, modo, cambios, ms, motivo }) {
+    const log = _leerRegistroSync();
+    log.push({ hora: marca || null, local: new Date().toISOString(), modo, cambios, ms, motivo: motivo || 'carga' });
+    while (log.length > POLIZAS_SYNC_LOG_MAX) log.shift();
+    try {
+        localStorage.setItem(POLIZAS_LS_SYNC_LOG, JSON.stringify(log));
+        if (marca) localStorage.setItem(POLIZAS_LS_ULTIMA_SYNC, marca);
+    } catch (e) { /* sin localStorage: no es crítico */ }
+    return log;
+}
+
+// Texto discreto "Actualizado hh:mm" (hora local) junto a "Mostrando 1-10 de N"
+function pintarActualizadoPolizas(ms) {
+    const info = document.getElementById('infoPaginacion');
+    if (!info) return;
+    let el = document.getElementById('polActualizadoEn');
+    if (!el) {
+        el = document.createElement('span');
+        el.id = 'polActualizadoEn';
+        el.style.cssText = 'color:#94a3b8;font-size:0.78rem;margin-left:10px;';
+        info.insertAdjacentElement('afterend', el);
+    }
+    const d = new Date(ms || Date.now());
+    el.textContent = 'Actualizado ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+    el.title = 'Última sincronización con el servidor';
+}
+
+// Pide los cambios desde la última marca (sin recarga completa). Lo usan pageshow (bfcache) y volver
+// a la pestaña. Reutiliza cargarPolizas (con sus envoltorios de filtros) en modo delta.
+async function sincronizarPolizas(motivo) {
+    if (cargaPolizasEnCurso || !_estadoSync || typeof window.cargarPolizas !== 'function') return;
+    window.__polizasSyncMotivo = motivo;
+    try { await window.cargarPolizas(); }
+    catch (e) { dbg.warn('[pólizas] sincronización falló:', e?.message || e); }
+    finally { window.__polizasSyncMotivo = null; }
+}
+
+window.addEventListener('pageshow', (ev) => { if (ev.persisted) sincronizarPolizas('bfcache'); });
+document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') { _ocultoDesde = Date.now(); return; }
+    if (_ocultoDesde && Date.now() - _ocultoDesde > POLIZAS_OCULTA_MIN_MS) sincronizarPolizas('visible');
+    _ocultoDesde = 0;
+});
+
+if (window.dbg) {
+    // dbg.polizasSync() -> registro de las últimas sincronizaciones (también en localStorage)
+    window.dbg.polizasSync = () => ({
+        ultimaSync: (() => { try { return localStorage.getItem(POLIZAS_LS_ULTIMA_SYNC); } catch (e) { return null; } })(),
+        marcaMemoria: _estadoSync?.marca || null,
+        registro: _leerRegistroSync()
+    });
+}
+
 // ---------- Instalar datos en pantalla ----------
 function mostrarGiroCarga(visible) {
     let el = document.getElementById('polActualizando');
@@ -932,6 +1041,10 @@ async function cargarPolizas() {
 
         const esPrimera = _primeraCargaPolizas;
         _primeraCargaPolizas = false;
+        // Motivo de una sincronización por delta (bfcache / volver a la pestaña); null = carga normal o botón 🔄
+        const motivoSync = window.__polizasSyncMotivo || null;
+        window.__polizasSyncMotivo = null;
+        const inicioConsultaMs = Date.now();
         const clave = claveCachePolizas();
         // Con filtros llegados por URL (estado/atención) no se pinta la caché: evita ver la lista sin filtrar
         const urlConFiltro = /[?&](estado|atencion|condado)=/.test(location.search);
@@ -970,6 +1083,9 @@ async function cargarPolizas() {
             instalarPolizas([...porId.values()], 'cache');
             hayDatosEnPantalla = true;
             tiempos.pintadoDesdeCache = Math.round(_ahora() - tp);
+            registrarSyncPolizas({ marca: cache.ultimaSync || cache.ultimoUpdatedAt || null, modo: 'cache',
+                cambios: nuevosRec.size, ms: tiempos.pintadoDesdeCache, motivo: 'carga' });
+            if (cache.sincronizadoEn) pintarActualizadoPolizas(cache.sincronizadoEn);
         } else if (recientes.length) {
             // Sin caché: página 1 con los recientes; el resto llega por bloques y se fusiona en silencio
             instalarPolizas(recientes, 'parcial');
@@ -985,19 +1101,27 @@ async function cargarPolizas() {
         let modoCarga = 'completa';
         let metodoCarga = null;
 
-        if (cache && cache.ultimoUpdatedAt && (Date.now() - cache.cargaCompletaEn) < POLIZAS_DELTA_MAX_EDAD_MS) {
+        // Base para el delta: la caché de IndexedDB (carga de página) o lo que hay en memoria (sincronización)
+        const base = motivoSync ? _estadoSync : cache;
+        const marcaBase = base ? (base.ultimaSync || base.marca || base.ultimoUpdatedAt || null) : null;
+        // La hora del servidor se pide ANTES que los datos: lo que cambie mientras tanto se recoge en el siguiente delta
+        const pHoraServidor = obtenerHoraServidor();
+        let cambiosDelta = null;
+
+        if (base && marcaBase && (Date.now() - base.cargaCompletaEn) < POLIZAS_DELTA_MAX_EDAD_MS) {
             try {
-                const desdeDelta = new Date(new Date(cache.ultimoUpdatedAt).getTime() - POLIZAS_DELTA_MARGEN_MS).toISOString();
+                const desdeDelta = new Date(new Date(marcaBase).getTime() - POLIZAS_DELTA_MARGEN_MS).toISOString();
                 const [cambios, totalActual] = await Promise.all([
                     descargarPolizas({ gteUpdatedAt: desdeDelta }),
                     contarPolizas(null)
                 ]);
-                const mapa = new Map(cache.filas.map(p => [p.id, p]));
+                cambiosDelta = cambios.filas.length;
+                const mapa = new Map(base.filas.map(p => [p.id, p]));
                 cambios.filas.forEach(p => mapa.set(p.id, p));
                 const fusion = _ordenarRecientes([...mapa.values()]);
                 if (fusion.length !== totalActual) throw new Error(`el total no cuadra (${fusion.length} vs ${totalActual})`);
                 crudas = fusion;
-                cargaCompletaEn = cache.cargaCompletaEn;
+                cargaCompletaEn = base.cargaCompletaEn;
                 modoCarga = `delta (${cambios.filas.length} filas)`;
                 metodoCarga = cambios.metodo;
             } catch (e) {
@@ -1018,6 +1142,13 @@ async function cargarPolizas() {
         tiempos.metodo = metodoCarga;
         tiempos.filas = crudas.length;
 
+        // Resaltado sutil de lo que cambió en una sincronización (si son pocas filas)
+        if (motivoSync && _estadoSync) {
+            const nuevos = _calcularResaltadas(_estadoSync.filas, crudas);
+            _idsResaltar = nuevos.size && nuevos.size <= 10 ? nuevos : new Set();
+            if (_idsResaltar.size) setTimeout(() => { _idsResaltar = new Set(); }, 6000);
+        }
+
         // --- Procesado (filtrar, estadísticas, restaurar filtros) + render ---
         const tpr = _ahora();
         _msFactoresRender = 0;
@@ -1026,11 +1157,25 @@ async function cargarPolizas() {
         tiempos.procesadoYRender = Math.round(tFin - tpr);
         tiempos.factores = Math.round(_msFactoresRender);
 
+        // Marca de última sincronización (hora del servidor) y registro de sincronizaciones
+        const horaServidor = await pHoraServidor;
+        const marcaNueva = _calcularMarcaSync(horaServidor, crudas, inicioConsultaMs);
+        const esDelta = cambiosDelta !== null && modoCarga.startsWith('delta');
+        const registroSync = registrarSyncPolizas({
+            marca: marcaNueva, modo: esDelta ? 'delta' : 'completa',
+            cambios: esDelta ? cambiosDelta : crudas.length,
+            ms: Math.round(_ahora() - tq), motivo: motivoSync || (esPrimera ? 'carga' : 'boton')
+        });
+        _estadoSync = { filas: crudas, marca: marcaNueva, cargaCompletaEn };
+        const sincronizadoEn = Date.now();
+        pintarActualizadoPolizas(sincronizadoEn);
+
         // Guardar en la caché cuando el navegador esté en reposo
         if (clave) {
             const registro = {
                 clave, version: POLIZAS_CACHE_VERSION, guardadoEn: Date.now(), cargaCompletaEn,
-                ultimoUpdatedAt: _maxUpdatedAt(crudas), filas: crudas
+                ultimoUpdatedAt: _maxUpdatedAt(crudas), ultimaSync: marcaNueva, sincronizadoEn,
+                registroSync, filas: crudas
             };
             _enReposo(() => guardarCachePolizas(registro));
         }
