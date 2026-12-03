@@ -126,7 +126,7 @@ async function cargarBannerActivo() {
 
         bannersActivos = ( data || []).filter(b => bannerAplicaAlUsuario(b));
         renderizarBanners();
-        actualizarBadgeBanners(bannersActivos.length);
+        if (typeof actualizarBadgeBanners === 'function') actualizarBadgeBanners(bannersActivos.length);
     } catch (err) {
         console.error('Error cargando banners: ', err?.message);
     }
@@ -294,7 +294,7 @@ async function  eliminarBanner(id) {
         bannersMinimizados.delete(id);
         eliminarMinimizadoLS(id); // ← limpiar localStorage
         renderizarBanners();
-        actualizarBadgeBanners(bannersActivos.length);
+        if (typeof actualizarBadgeBanners === 'function') actualizarBadgeBanners(bannersActivos.length);
     } catch (err) {
         console.error('Error eliminando banner', err?.message);
     }
@@ -344,7 +344,7 @@ function suscribirBannersRealtime() {
 // Modal de creacion
 
 async function abrirGestorBanners() {
-    cerrarFAB();
+    if (typeof cerrarFAB === 'function') cerrarFAB();
 
     // Reset estado del modal
     operadoresSeleccionados = new Set();

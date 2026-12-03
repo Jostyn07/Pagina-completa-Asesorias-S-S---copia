@@ -70,6 +70,11 @@
               if (ev.request) { delete ev.request.cookies; if (ev.request.url) ev.request.url = ev.request.url.split('#')[0]; }
               limpiar(ev.extra); limpiar(ev.contexts);
               (ev.exception?.values || []).forEach((v) => { if (v.value) v.value = limpiar({ v: v.value }).v; });
+              // Errores de Cloudflare Turnstile: se envían como warning, no como error
+              const esTurnstile = (ev.exception?.values || []).some((v) =>
+                v.type === 'TurnstileError' || /\[Cloudflare Turnstile\]/.test(v.value || '')) ||
+                /\[Cloudflare Turnstile\]/.test(ev.message || '');
+              if (esTurnstile) ev.level = 'warning';
             } catch (e) {}
             return ev;
           },

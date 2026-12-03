@@ -208,7 +208,7 @@ function abrirDrawerRecordatorios() {
     filtrarRecordatoriosPorEstado('pendiente',
         document.querySelector('.dr-tab.active'));
     
-    cerrarFAB()
+    if (typeof cerrarFAB === 'function') cerrarFAB();
 }
 
 function cerrarDrawerRecordatorios() {

@@ -10,6 +10,39 @@
   } catch (e) {}
 })();
 
+// Manejo de errores de Cloudflare Turnstile (evita excepciones no manejadas)
+(function () {
+  var fallos = 0;
+  var avisado = false;
+  window.onTurnstileError = function (codigo) {
+    try {
+      if (window.dbg && window.dbg.warn) window.dbg.warn('[turnstile]', codigo);
+      fallos++;
+      if (!avisado) {
+        avisado = true;
+        var msg = 'No se pudo completar la verificación. Desactiva bloqueadores o recarga la página.';
+        if (window.notyf && window.notyf.error) {
+          window.notyf.error(msg);
+        } else {
+          var w = document.querySelector('.cf-turnstile');
+          if (w && w.parentNode) {
+            var p = document.createElement('p');
+            p.className = 'turnstile-aviso';
+            p.style.cssText = 'color:#b45309;font-size:0.85rem;margin:6px 0 0;';
+            p.textContent = msg;
+            w.parentNode.insertBefore(p, w.nextSibling);
+          }
+        }
+      }
+      if (fallos >= 3) {
+        fallos = 0;
+        if (window.turnstile && window.turnstile.reset) window.turnstile.reset();
+      }
+    } catch (e) {}
+    return true; // true: Turnstile no lanza la excepción
+  };
+})();
+
 document.addEventListener('DOMContentLoaded', function() {
     const loginForm = document.getElementById('loginForm');
     if (loginForm) {
