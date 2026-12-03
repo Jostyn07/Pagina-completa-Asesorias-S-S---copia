@@ -47,8 +47,28 @@ document.addEventListener('DOMContentLoaded', function() {
     const loginForm = document.getElementById('loginForm');
     if (loginForm) {
         loginForm.addEventListener('submit', handleLogin);
+
+        // Estado de carga de Turnstile: solo en login
+        const contTurnstile = loginForm.querySelector('.cf-turnstile');
+        const estadoTurnstile = document.getElementById('turnstileEstado');
+        if (contTurnstile && estadoTurnstile) {
+            let resuelto = false;
+            const observador = new MutationObserver(function() {
+                if (contTurnstile.querySelector('iframe')) {
+                    resuelto = true;
+                    estadoTurnstile.style.display = 'none';
+                    observador.disconnect();
+                }
+            });
+            observador.observe(contTurnstile, { childList: true, subtree: true });
+            setTimeout(function() {
+                if (!resuelto && !contTurnstile.querySelector('iframe')) {
+                    estadoTurnstile.textContent = 'No se pudo cargar la verificación. Desactiva bloqueadores o recarga la página.';
+                }
+            }, 10000);
+        }
     }
-    
+
     // Verificar autenticación en páginas protegida
     verificarAutenticacion();
 });
@@ -542,6 +562,7 @@ document.addEventListener('click', function(event) {
 });
 
 async function inicializarMenuAdmin() {
+    if (typeof cargarRolUsuario !== 'function') return;
     await cargarRolUsuario();
     const menuArchivados = document.getElementById('menuArchivados');
     if (menuArchivados && tienePermiso('acceso_clientes_archivados')) {

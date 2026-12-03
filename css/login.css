@@ -60,8 +60,7 @@ body {
    CAJA DE LOGIN
    ============================================ */
 .cuerpo-login {
-    background-color: rgba(10, 10, 50, 0.7);
-    backdrop-filter: blur(12px);
+    background-color: rgba(10, 10, 50, 0.85);
     max-width: 500px;
     width: 100%;
     padding: 3rem;

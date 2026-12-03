@@ -7,20 +7,20 @@
     <link rel="stylesheet" href="../css/login.css">
 
     <!-- For Modern Browsers (SVG) -->
-    <link rel="icon" type="image/svg+xml" href="../images/Logo.png">
+    <link rel="icon" type="image/svg+xml" href="../images/Logo_login.png">
 
     <!-- Fallback for Legacy Browsers (ICO) -->
-    <link rel="icon" type="image/x-icon" href="../images/Logo.png" sizes="any">
+    <link rel="icon" type="image/x-icon" href="../images/Logo_login.png" sizes="any">
 
     <!-- For Apple Devices (iOS) -->
-    <link rel="apple-touch-icon" href="../images/Logo.png">
+    <link rel="apple-touch-icon" href="../images/Logo_login.png">
 </head>
 <body>
     <div class="contenido-principal">
         <div class="cuerpo-login" id="cuerpo-login">
             <!-- Logo -->
             <div class="logo-container">
-                <img src="../images/Logo.png" alt="Logo S&S Asesorías">
+                <img src="../images/Logo_login.png" alt="Logo S&S Asesorías">
             </div>
             
             <!-- Formulario -->
@@ -58,6 +58,7 @@
                     <div style="display:flex;justify-content:center;margin:10px 0;">
                         <div class="cf-turnstile" data-sitekey="0x4AAAAAAGdRzsBhqr3IUWqw" data-language="es" data-error-callback="onTurnstileError"></div>
                     </div>
+                    <div id="turnstileEstado" style="text-align:center;font-size:0.8rem;color:rgba(255,255,255,0.7);min-height:1.2em;margin-bottom:6px;">Cargando verificación…</div>
 
                     <button type="submit" class="btn-login">Ingresar</button>
                 </form>
