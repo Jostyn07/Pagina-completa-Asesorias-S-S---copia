@@ -2235,7 +2235,8 @@ function inicializarSelectorAnioMesesPagados() {
 
     const anioActual = new Date().getFullYear();
     select.innerHTML = '';
-    for (let a = anioActual; a >= anioActual - 2; a--) {
+    // Incluye el año siguiente para registrar pagos adelantados
+    for (let a = anioActual + 1; a >= anioActual - 2; a--) {
         const opt = document.createElement('option');
         opt.value = a;
         opt.textContent = a;
