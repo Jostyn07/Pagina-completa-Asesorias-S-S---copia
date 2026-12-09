@@ -2160,6 +2160,7 @@ async function exportarExcel() {
                 cliente.email || '',
                 estadoUsCodigo(cliente.estado),
                 cliente.estado_migratorio || '',
+                cliente.nacionalidad ? normalizarNacionalidad(cliente.nacionalidad) : '',
                 cliente.ssn || '',
                 poliza.operador_nombre || '',
                 poliza.compania || '',
@@ -2191,7 +2192,7 @@ async function exportarExcel() {
 
         const headers = [
             'N° Póliza', 'Tipo Registro', 'Tipo Modificación', 'Cliente',
-            'Teléfono 1', 'Teléfono 2', 'Email', 'Estado', 'Estado Migratorio', 'SSN',
+            'Teléfono 1', 'Teléfono 2', 'Email', 'Estado', 'Estado Migratorio', 'Nacionalidad', 'SSN',
             'Operador', 'Compañía', 'Plan', 'Prima', 'Crédito Fiscal',
             'Estado Mercado', 'Estado Compañía', 'Estado Documentos',
             'Documentos Pendientes', 'Agente 3.5', 'Agente Mercado',
