@@ -5,6 +5,8 @@
 
 (function () {
     const PAISES = [
+        // Opción para cuando no se sabe de dónde es el cliente
+        'Se desconoce',
         // Más frecuentes primero
         'Cuba', 'México', 'Venezuela', 'Estados Unidos', 'Nicaragua', 'Honduras', 'Colombia',
         'Guatemala', 'El Salvador', 'República Dominicana', 'Puerto Rico', 'Haití',

@@ -36,7 +36,6 @@
     telefono2: 'Teléfono 2', fecha_nacimiento: 'Fecha de nacimiento', ssn: 'SSN', estado_migratorio: 'Estado migratorio',
     direccion: 'Dirección', ciudad: 'Ciudad', estado: 'Estado', codigo_postal: 'Código postal', condado: 'Condado',
     casa_apartamento: 'Casa/Apto', po_box: 'PO Box', ocupacion: 'Ocupación', ingreso_anual: 'Ingreso anual',
-    nacionalidad: 'Nacionalidad', aplica: 'Aplica', tipo_registro: 'Tipo de registro', tipo_modificacion: 'Tipo de modificación',
     caso_especial: 'Caso especial', condiciones_medicas: 'Condiciones médicas', tipo_declaracion: 'Tipo de declaración',
     tiene_social: 'Tiene SSN', operador_nombre: 'Operador', venta_realizada_por: 'Venta realizada por', portal: 'Portal',
     agente_nombre: 'Agente', archivado: 'Archivado', motivo_archivo: 'Motivo de archivo',

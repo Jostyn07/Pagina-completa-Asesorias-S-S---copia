@@ -25,6 +25,7 @@
 
     // País canónico -> variantes (se comparan sin acentos)
     const PAISES = {
+        'Se desconoce': ['se desconoce', 'desconoce', 'desconocida', 'desconocido', 'no se sabe', 'no sabe'],
         'Cuba': ['cuba', 'cubana', 'cubano', 'cuabana', 'cuabano', 'cubaana', 'cuban', 'cubanos', 'cube', 'cubuna'],
         'México': ['mexico', 'mexicana', 'mexicano', 'maxicano', 'mexica', 'mexican0', 'mexicanos', 'mexican'],
         'Estados Unidos': ['estadounidense', 'estadounidences', 'estado unidense', 'estaunidense', 'americana', 'americano',

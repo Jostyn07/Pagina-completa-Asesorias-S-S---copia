@@ -1284,7 +1284,6 @@ const CAMPOS_REQUERIDOS = [
     { id: 'telefono1', nombre: 'Teléfono' },
     { id: 'fechaNacimiento', nombre: 'Fecha de nacimiento' },
     { id: 'estadoMigratorio', nombre: 'Estado migratorio' },
-    { id: 'nacionalidad', nombre: 'Nacionalidad' },
     { id: 'direccion', nombre: 'Dirección' },
     { id: 'condado', nombre: 'Condado' },
     { id: 'ciudad', nombre: 'Ciudad' },
