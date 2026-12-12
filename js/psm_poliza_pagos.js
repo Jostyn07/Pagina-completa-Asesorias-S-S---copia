@@ -1,3 +1,11 @@
+/* ============================================================================
+ * Ruta en el repo: js/psm_poliza_pagos.js
+ * Ficha de la póliza PSM: pestaña "Método de pago".
+ * Tarjeta del método activo (datos completos con el ojo, psm_ver_pago),
+ * registrar o cambiar el método (psm_guardar_metodo_pago), desactivarlo y la
+ * tabla de pagos mensuales con el estado editable (psm_editar_pago).
+ * Necesita js/psm_comun.js y js/psm_poliza.js (PSM.ficha).
+ * ==========================================================================*/
 (function () {
   'use strict';
   if (!window.PSM) return;
@@ -62,6 +70,8 @@
         </div>`;
       filas += fila('Número', null);
       huecos.push({ campo: 'tarjeta', ult4: m.tarjeta_ult4 });
+      filas += fila('CVV', null);
+      huecos.push({ campo: 'cvv', ult4: null });
       filas += fila('Vencimiento', esc(m.tarjeta_vencimiento || '') + (vencida(m.tarjeta_vencimiento) ? ' <span class="psm-insignia cancelada">Vencida</span>' : ''));
     } else if (m.tipo === 'cuenta_bancaria') {
       filas += fila('Banco', esc(m.banco_nombre || ''));
@@ -104,6 +114,7 @@
     $('fMpTarjetaTipo').value = '';
     $('fMpTarjetaNumero').value = '';
     $('fMpVence').value = '';
+    $('fMpCvv').value = '';
     $('fMpBanco').value = '';
     $('fMpRuta').value = '';
     $('fMpCuenta').value = '';
@@ -134,6 +145,10 @@
       if (!v) errores.fMpVence = 'Obligatorio';
       else if (!r) errores.fMpVence = 'Formato MM/AA';
       else if (vencida(v)) errores.fMpVence = 'La tarjeta está vencida';
+      const largo = $('fMpTarjetaTipo').value === 'American Express' ? 4 : 3;
+      const cvv = valor('fMpCvv');
+      if (!cvv) errores.fMpCvv = 'Obligatorio';
+      else if (!new RegExp(`^\\d{${largo}}$`).test(cvv)) errores.fMpCvv = `Debe tener ${largo} dígitos`;
     }
     if (t === 'cuenta_bancaria') {
       if (!valor('fMpBanco')) errores.fMpBanco = 'Obligatorio';
@@ -147,7 +162,7 @@
     if (!$('fMpMisma').checked && !valor('fMpFacturacion')) errores.fMpFacturacion = 'Obligatorio';
 
     $('fMpTipos').classList.toggle('invalido', !!errores.tipo);
-    ['fMpTitular', 'fMpTarjetaTipo', 'fMpTarjetaNumero', 'fMpVence', 'fMpBanco', 'fMpRuta', 'fMpCuenta', 'fMpTipoCuenta', 'fMpDia', 'fMpFacturacion']
+    ['fMpTitular', 'fMpTarjetaTipo', 'fMpTarjetaNumero', 'fMpVence', 'fMpCvv', 'fMpBanco', 'fMpRuta', 'fMpCuenta', 'fMpTipoCuenta', 'fMpDia', 'fMpFacturacion']
       .forEach((id) => F.errorCampo($(id), errores[id] || ''));
     return Object.keys(errores).length === 0;
   }
@@ -164,6 +179,7 @@
       tarjeta_tipo: t === 'tarjeta' ? $('fMpTarjetaTipo').value : null,
       tarjeta_numero: t === 'tarjeta' ? F.digitos(valor('fMpTarjetaNumero')) : null,
       tarjeta_vencimiento: t === 'tarjeta' ? valor('fMpVence') : null,
+      tarjeta_cvv: t === 'tarjeta' ? valor('fMpCvv') : null,
       banco_nombre: t === 'cuenta_bancaria' ? valor('fMpBanco') : null,
       banco_ruta: t === 'cuenta_bancaria' ? valor('fMpRuta') : null,
       banco_cuenta: t === 'cuenta_bancaria' ? valor('fMpCuenta') : null,
@@ -177,7 +193,7 @@
     try {
       await F.rpc('psm_guardar_metodo_pago', { p_poliza: F.id, mp });
       F.cerrarModal('fModalPago');
-      ['fMpTarjetaNumero', 'fMpRuta', 'fMpCuenta'].forEach((id) => { $(id).value = ''; });
+      ['fMpTarjetaNumero', 'fMpCvv', 'fMpRuta', 'fMpCuenta'].forEach((id) => { $(id).value = ''; });
       await cargar();
       PSM.aviso('Método de pago guardado');
     } catch (e) {
@@ -267,7 +283,8 @@
     });
     $('fFormPago').addEventListener('submit', guardarMetodo);
     // Los números completos no se quedan en el formulario al cerrarlo
-    $('fModalPago').addEventListener('psm-cerrado', () => ['fMpTarjetaNumero', 'fMpRuta', 'fMpCuenta'].forEach((id) => { $(id).value = ''; }));
+    $('fModalPago').addEventListener('psm-cerrado', () => ['fMpTarjetaNumero', 'fMpCvv', 'fMpRuta', 'fMpCuenta'].forEach((id) => { $(id).value = ''; }));
+    $('fMpCvv').addEventListener('input', (ev) => { ev.target.value = ev.target.value.replace(/\D/g, '').slice(0, 4); });
     $('fPagos').addEventListener('change', (ev) => { if (ev.target.dataset.pago) cambiarEstadoPago(ev.target); });
   }
 

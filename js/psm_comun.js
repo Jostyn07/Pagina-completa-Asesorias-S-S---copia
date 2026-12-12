@@ -1,3 +1,9 @@
+/* ============================================================================
+ * Ruta en el repo: js/psm_comun.js
+ * PSM Maxguard: funciones compartidas por todas las páginas del módulo.
+ * Requiere (antes): supabase_config.js, permisos.js y main.js.
+ * Expone window.PSM.
+ * ==========================================================================*/
 (function () {
   'use strict';
   if (window.PSM) return;
@@ -166,7 +172,7 @@
   // ------------------------------------------------------------------ Dato sensible (ojo)
   // campos: ssn | documento_id (id del cliente) · ssn_dependiente (id del dependiente)
   //         clave_seguridad (id de la póliza) · tarjeta | ruta | cuenta (id del método de pago)
-  const CAMPOS_PAGO = ['tarjeta', 'ruta', 'cuenta'];
+  const CAMPOS_PAGO = ['tarjeta', 'cvv', 'ruta', 'cuenta'];
   const VISIBLE_MS = 5 * 60 * 1000;
 
   function mascara(campo, ult4) {
@@ -177,6 +183,7 @@
       case 'tarjeta':         return `•••• •••• •••• ${u}`;
       case 'clave_seguridad': return '••••••••';
       case 'ruta':            return '•••••••••';
+      case 'cvv':             return '•••';
       default:                return `••••${u}`;
     }
   }

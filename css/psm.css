@@ -1,3 +1,10 @@
+/* ============================================================================
+ * Ruta en el repo: css/psm.css
+ * PSM Maxguard: estilos propios del módulo (color verde azulado).
+ * Los estilos del menú lateral PSM los pone main.js, porque el menú se ve en
+ * todas las páginas del CRM.
+ * ==========================================================================*/
+
 @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap');
 
 :root {
@@ -1042,3 +1049,16 @@ span.psm-factor { cursor: default; }
 .psm-tabla-ficha td.psm-col-fecha { white-space: nowrap; }
 .psm-ficha-columnas > * { min-width: 0; }
 @media (max-width: 640px) { .psm-dato-fila { flex-wrap: wrap; } .psm-dato-fila > strong { text-align: left; justify-content: flex-start; } }
+
+/* ---- Registrar venta: pestañas como la ficha */
+.psm-tab-estado:empty { display: none; }
+.psm-tab-estado { display: inline-flex; align-items: center; font-size: .72rem; font-weight: 600; padding: 1px 8px; border-radius: 99px; white-space: nowrap; }
+.psm-tab-estado .material-symbols-rounded { font-size: 16px !important; }
+.psm-tab-estado.falta { background: #fef3c7; color: #b45309; }
+.psm-tab-estado.completo { background: #dcfce7; color: #15803d; padding: 1px 4px; }
+.psm-pestanas button.activo .psm-tab-estado { background: rgba(255, 255, 255, .22); color: #fff; }
+[data-theme="dark"] .psm-tab-estado.falta { background: #2e2715; color: #e5b44e; }
+[data-theme="dark"] .psm-tab-estado.completo { background: #1a2e25; color: #5ecd8a; }
+.psm-paso-fijo .psm-paso-cabecera { cursor: default; }
+.psm-paso-fijo .psm-paso-flecha { display: none; }
+.psm-venta-titulo .psm-ficha-escudo { width: 36px; height: 36px; font-size: 20px; }

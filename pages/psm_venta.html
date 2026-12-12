@@ -195,6 +195,7 @@
                         <span class="material-symbols-rounded">arrow_back</span>Volver a Pólizas PSM
                     </a>
                     <div class="psm-venta-titulo">
+                        <span class="material-symbols-rounded psm-ficha-escudo">verified_user</span>
                         <h1>Registrar venta PSM</h1>
                         <span class="psm-insignia modulo-psm"><span class="material-symbols-rounded">verified_user</span>PSM Maxguard</span>
                     </div>
@@ -207,9 +208,17 @@
                     </button>
                 </div>
 
+                <nav class="psm-tarjeta psm-pestanas" id="vPestanas" role="tablist" aria-label="Secciones de la venta">
+                    <button type="button" role="tab" data-tab="general" class="activo" aria-selected="true"><span class="material-symbols-rounded">person</span>Información general<span class="psm-tab-estado" data-tab-estado="general"></span></button>
+                    <button type="button" role="tab" data-tab="dependientes" aria-selected="false"><span class="material-symbols-rounded">family_restroom</span>Dependientes<span class="psm-tab-estado" data-tab-estado="dependientes"></span></button>
+                    <button type="button" role="tab" data-tab="pago" aria-selected="false"><span class="material-symbols-rounded">credit_card</span>Método de pago<span class="psm-tab-estado" data-tab-estado="pago"></span></button>
+                    <button type="button" role="tab" data-tab="nota" aria-selected="false"><span class="material-symbols-rounded">sticky_note_2</span>Nota inicial<span class="psm-tab-estado" data-tab-estado="nota"></span></button>
+                </nav>
+
                 <form id="psmFormVenta" novalidate autocomplete="off">
 
-                    <!-- 1. Datos personales -->
+                    <!-- ============================== Información general -->
+                    <div class="psm-panel-ficha" data-panel="general" role="tabpanel">
                     <section class="psm-tarjeta psm-paso abierto" data-paso="personal" data-obligatorio>
                         <button type="button" class="psm-paso-cabecera" aria-expanded="true">
                             <span class="psm-paso-icono"><span class="material-symbols-rounded">person</span></span>
@@ -263,11 +272,6 @@
                                     </select>
                                     <span class="psm-error"></span>
                                 </div>
-                                <div class="psm-campo" data-campo="fecha_nacimiento">
-                                    <label for="vFechaNacimiento">Fecha de nacimiento<span class="req">*</span></label>
-                                    <input type="date" id="vFechaNacimiento" class="psm-input">
-                                    <span class="psm-error"></span>
-                                </div>
                                 <div class="psm-campo" data-campo="email">
                                     <label for="vEmail">Correo electrónico<span class="req">*</span></label>
                                     <input type="email" id="vEmail" class="psm-input" maxlength="120" placeholder="correo@ejemplo.com" autocomplete="off">
@@ -281,6 +285,11 @@
                                 <div class="psm-campo" data-campo="telefono2">
                                     <label for="vTelefono2">Teléfono 2</label>
                                     <input type="tel" id="vTelefono2" class="psm-input" data-mascara="telefono" placeholder="(XXX) XXX-XXXX" autocomplete="off">
+                                    <span class="psm-error"></span>
+                                </div>
+                                <div class="psm-campo" data-campo="fecha_nacimiento">
+                                    <label for="vFechaNacimiento">Fecha de nacimiento<span class="req">*</span></label>
+                                    <input type="date" id="vFechaNacimiento" class="psm-input">
                                     <span class="psm-error"></span>
                                 </div>
                                 <div class="psm-campo" data-campo="estado_migratorio">
@@ -314,8 +323,6 @@
                             </div>
                         </div>
                     </section>
-
-                    <!-- 2. Dirección -->
                     <section class="psm-tarjeta psm-paso" data-paso="direccion" data-obligatorio>
                         <button type="button" class="psm-paso-cabecera" aria-expanded="false">
                             <span class="psm-paso-icono"><span class="material-symbols-rounded">home</span></span>
@@ -388,8 +395,6 @@
                             </div>
                         </div>
                     </section>
-
-                    <!-- 3. Plan -->
                     <section class="psm-tarjeta psm-paso" data-paso="plan" data-obligatorio>
                         <button type="button" class="psm-paso-cabecera" aria-expanded="false">
                             <span class="psm-paso-icono"><span class="material-symbols-rounded">shield</span></span>
@@ -472,24 +477,6 @@
                             </div>
                         </div>
                     </section>
-
-                    <!-- 4. Dependientes -->
-                    <section class="psm-tarjeta psm-paso" data-paso="dependientes">
-                        <button type="button" class="psm-paso-cabecera" aria-expanded="false">
-                            <span class="psm-paso-icono"><span class="material-symbols-rounded">family_restroom</span></span>
-                            <span class="psm-paso-nombre">Dependientes</span>
-                            <span class="psm-paso-estado"></span>
-                            <span class="material-symbols-rounded psm-paso-flecha">expand_more</span>
-                        </button>
-                        <div class="psm-paso-cuerpo">
-                            <div id="vDependientes" class="psm-dependientes"></div>
-                            <button type="button" class="psm-btn psm-btn-contorno" id="vAgregarDependiente">
-                                <span class="material-symbols-rounded">person_add</span>Agregar dependiente
-                            </button>
-                        </div>
-                    </section>
-
-                    <!-- 5. Cuestionario de salud -->
                     <section class="psm-tarjeta psm-paso" data-paso="salud" data-obligatorio>
                         <button type="button" class="psm-paso-cabecera" aria-expanded="false">
                             <span class="psm-paso-icono"><span class="material-symbols-rounded">medical_information</span></span>
@@ -506,10 +493,30 @@
                             <ol class="psm-salud-lista" id="vSalud"></ol>
                         </div>
                     </section>
+                    </div>
 
-                    <!-- 6. Método de pago -->
-                    <section class="psm-tarjeta psm-paso" data-paso="pago">
-                        <button type="button" class="psm-paso-cabecera" aria-expanded="false">
+                    <!-- ============================== Dependientes -->
+                    <div class="psm-panel-ficha" data-panel="dependientes" role="tabpanel" hidden>
+                    <section class="psm-tarjeta psm-paso abierto psm-paso-fijo" data-paso="dependientes">
+                        <button type="button" class="psm-paso-cabecera" aria-expanded="true">
+                            <span class="psm-paso-icono"><span class="material-symbols-rounded">family_restroom</span></span>
+                            <span class="psm-paso-nombre">Dependientes</span>
+                            <span class="psm-paso-estado"></span>
+                            <span class="material-symbols-rounded psm-paso-flecha">expand_more</span>
+                        </button>
+                        <div class="psm-paso-cuerpo">
+                            <div id="vDependientes" class="psm-dependientes"></div>
+                            <button type="button" class="psm-btn psm-btn-contorno" id="vAgregarDependiente">
+                                <span class="material-symbols-rounded">person_add</span>Agregar dependiente
+                            </button>
+                        </div>
+                    </section>
+                    </div>
+
+                    <!-- ============================== Método de pago -->
+                    <div class="psm-panel-ficha" data-panel="pago" role="tabpanel" hidden>
+                    <section class="psm-tarjeta psm-paso abierto psm-paso-fijo" data-paso="pago">
+                        <button type="button" class="psm-paso-cabecera" aria-expanded="true">
                             <span class="psm-paso-icono"><span class="material-symbols-rounded">credit_card</span></span>
                             <span class="psm-paso-nombre">Método de pago</span>
                             <span class="psm-paso-estado"></span>
@@ -558,6 +565,11 @@
                                     <input type="text" id="vTarjetaVence" class="psm-input" data-mascara="vencimiento" inputmode="numeric" placeholder="MM/AA" autocomplete="off">
                                     <span class="psm-error"></span>
                                 </div>
+                                <div class="psm-campo psm-pago-tarjeta" data-campo="tarjeta_cvv" hidden>
+                                    <label for="vTarjetaCvv">CVV<span class="req">*</span></label>
+                                    <input type="password" id="vTarjetaCvv" class="psm-input" inputmode="numeric" maxlength="4" autocomplete="off">
+                                    <span class="psm-error"></span>
+                                </div>
 
                                 <div class="psm-campo psm-pago-cuenta" data-campo="banco_nombre" hidden>
                                     <label for="vBanco">Banco<span class="req">*</span></label>
@@ -593,10 +605,12 @@
                             </div>
                         </div>
                     </section>
+                    </div>
 
-                    <!-- 7. Nota -->
-                    <section class="psm-tarjeta psm-paso" data-paso="nota">
-                        <button type="button" class="psm-paso-cabecera" aria-expanded="false">
+                    <!-- ============================== Nota inicial -->
+                    <div class="psm-panel-ficha" data-panel="nota" role="tabpanel" hidden>
+                    <section class="psm-tarjeta psm-paso abierto psm-paso-fijo" data-paso="nota">
+                        <button type="button" class="psm-paso-cabecera" aria-expanded="true">
                             <span class="psm-paso-icono"><span class="material-symbols-rounded">sticky_note_2</span></span>
                             <span class="psm-paso-nombre">Nota inicial</span>
                             <span class="psm-paso-estado"></span>
@@ -609,6 +623,7 @@
                             </div>
                         </div>
                     </section>
+                    </div>
                 </form>
             </main>
         </div>

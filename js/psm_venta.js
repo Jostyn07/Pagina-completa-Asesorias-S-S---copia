@@ -186,6 +186,9 @@
         const num = digitos(texto('vTarjetaNumero'));
         add('pago', $('vTarjetaNumero'), !num ? 'Obligatorio' : (num.length >= 13 && num.length <= 19 && luhn(num) ? '' : 'Número no válido'));
         add('pago', $('vTarjetaVence'), vencimientoError(texto('vTarjetaVence')));
+        const cvv = texto('vTarjetaCvv');
+        const largo = $('vTarjetaTipo').value === 'American Express' ? 4 : 3;
+        add('pago', $('vTarjetaCvv'), !cvv ? 'Obligatorio' : (new RegExp(`^\\d{${largo}}$`).test(cvv) ? '' : `Debe tener ${largo} dígitos`));
       }
       if (tipo === 'cuenta_bancaria') {
         req('pago', 'vBanco');
@@ -239,6 +242,15 @@
       sec.classList.toggle('con-error', n > 0 && mostrarTodos);
       if (sec.hasAttribute('data-obligatorio') && n === 0) hechos++;
     });
+    // Estado de cada pestaña: faltantes o completa
+    Object.entries(TABS_PASOS).forEach(([tab, pasos]) => {
+      const n = pasos.reduce((a, x) => a + e[x].length, 0);
+      const span = document.querySelector(`[data-tab-estado="${tab}"]`);
+      if (!span) return;
+      const obligatoria = pasos.some((x) => form.querySelector(`.psm-paso[data-paso="${x}"][data-obligatorio]`));
+      span.className = 'psm-tab-estado' + (n ? ' falta' : obligatoria ? ' completo' : '');
+      span.innerHTML = n ? (n === 1 ? 'Falta 1' : `Faltan ${n}`) : obligatoria ? '<span class="material-symbols-rounded">check</span>' : '';
+    });
     $('psmPasosHechos').textContent = hechos;
     $('psmPasosTotal').textContent = obligatorios.length;
     $('psmPasosBarra').style.width = `${(hechos / obligatorios.length) * 100}%`;
@@ -258,8 +270,21 @@
     return e;
   }
 
+  // ------------------------------------------------------------------ Pestañas (misma distribución que la ficha)
+  const TABS_PASOS = { general: ['personal', 'direccion', 'plan', 'salud'], dependientes: ['dependientes'], pago: ['pago'], nota: ['nota'] };
+  const tabDePaso = (paso) => Object.keys(TABS_PASOS).find((t) => TABS_PASOS[t].includes(paso));
+  function cambiarTab(tab) {
+    document.querySelectorAll('#vPestanas [data-tab]').forEach((b) => {
+      const sel = b.dataset.tab === tab;
+      b.classList.toggle('activo', sel);
+      b.setAttribute('aria-selected', String(sel));
+    });
+    form.querySelectorAll('[data-panel]').forEach((p) => { p.hidden = p.dataset.panel !== tab; });
+  }
+
   // ------------------------------------------------------------------ Acordeón
   function abrirPaso(sec, abrir = true) {
+    if (sec.classList.contains('psm-paso-fijo')) abrir = true;
     sec.classList.toggle('abierto', abrir);
     sec.querySelector('.psm-paso-cabecera').setAttribute('aria-expanded', String(abrir));
   }
@@ -547,6 +572,7 @@
         tarjeta_tipo: tipo === 'tarjeta' ? $('vTarjetaTipo').value : null,
         tarjeta_numero: tipo === 'tarjeta' ? digitos(texto('vTarjetaNumero')) : null,
         tarjeta_vencimiento: tipo === 'tarjeta' ? texto('vTarjetaVence') : null,
+        tarjeta_cvv: tipo === 'tarjeta' ? texto('vTarjetaCvv') : null,
         banco_nombre: tipo === 'cuenta_bancaria' ? texto('vBanco') : null,
         banco_ruta: tipo === 'cuenta_bancaria' ? texto('vRuta') : null,
         banco_cuenta: tipo === 'cuenta_bancaria' ? texto('vCuenta') : null,
@@ -617,7 +643,9 @@
     const lista = Object.values(e).flat();
     if (lista.length) {
       form.querySelectorAll('.psm-paso').forEach((sec) => { if (e[sec.dataset.paso].length) abrirPaso(sec, true); });
-      const primero = lista[0].el;
+      const pasoError = Object.keys(e).find((k) => e[k].length);
+      cambiarTab(tabDePaso(pasoError) || 'general');
+      const primero = e[pasoError][0].el;
       primero.scrollIntoView({ behavior: 'smooth', block: 'center' });
       const foco = primero.querySelector('input:not([type="hidden"]):not([disabled]), select:not([disabled]), textarea, button');
       setTimeout(() => foco?.focus({ preventScroll: true }), 350);
@@ -683,6 +711,11 @@
   // ------------------------------------------------------------------ Eventos
   function enlazar() {
     form.addEventListener('submit', (ev) => ev.preventDefault());
+    $('vPestanas')?.addEventListener('click', (ev) => {
+      const b = ev.target.closest('[data-tab]');
+      if (b) cambiarTab(b.dataset.tab);
+    });
+    $('vTarjetaCvv').addEventListener('input', (ev) => { ev.target.value = ev.target.value.replace(/\D/g, '').slice(0, 4); });
 
     form.addEventListener('click', (ev) => {
       const cab = ev.target.closest('.psm-paso-cabecera');
