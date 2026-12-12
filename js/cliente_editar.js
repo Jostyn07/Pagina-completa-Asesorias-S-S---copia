@@ -18,7 +18,7 @@ const AUTOSAVE_INTERVAL = 30000; // 30 segundos
 // ============================================
 document.addEventListener('DOMContentLoaded', async function() {
     const editorEl = document.getElementById('quillEditor');
-    if (editorEl) {
+    if (editorEl && typeof Quill !== 'undefined') {
         quillNota = new Quill('#quillEditor', {
             theme: 'snow',
             placeholder: 'Escribe tu mensaje aquí...',
