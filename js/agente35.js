@@ -18,6 +18,23 @@
     { valor: ['Recuperada'], texto: 'Recuperada' },
     { valor: ['Cambio de vida'], texto: 'Cambio de vida' },
   ];
+  const TIPOS_PSM = [
+    { valor: ['Nueva PSM'], texto: 'Nueva PSM' },
+    { valor: ['Cambio de plan PSM'], texto: 'Cambio de plan PSM' },
+    { valor: ['Recuperada PSM'], texto: 'Recuperada PSM' },
+    { valor: ['Cancelación PSM'], texto: 'Cancelación PSM' },
+  ];
+  // Módulo elegido (Todos / Pólizas / PSM). Sin psm_ver siempre 'polizas' y todo funciona como antes.
+  let selModulo = { valor: () => 'polizas' };
+  const modulo = () => selModulo.valor();
+  const conPsm = () => modulo() !== 'polizas';
+  const tiposVisibles = () => modulo() === 'psm' ? TIPOS_PSM : modulo() === 'todos' ? TIPOS.concat(TIPOS_PSM) : TIPOS;
+  const rpcListar = () => (conPsm() ? 'agente35_listar_modulos' : 'agente35_listar');
+  const columnas = () => (conPsm() ? 10 : 9);
+  const esFilaPsm = (r) => r.modulo === 'psm';
+  const enlaceFicha = (r) => esFilaPsm(r)
+    ? `./psm_poliza.html?id=${encodeURIComponent(r.poliza_id)}`
+    : `./cliente_editar.html?id=${encodeURIComponent(r.cliente_id)}&abrir=agente35`;
   const POR_PAGINA = 50;
   const ORIGEN_TXT = { 'Nueva': 'nueva', 'Venta con registro': 'de venta con registro', 'Renovación': 'renovada', 'Tipo renovación': 'tipo renovación' };
 
@@ -40,9 +57,10 @@
   // ------------------------------------------------------------ consulta
   // Una sola llamada: página + total + conteo por estado (agente35_listar).
   function parametros() {
-    const tipos = TIPOS.filter((t) => estado.tipos.includes(t.texto)).flatMap((t) => t.valor);
+    const tipos = tiposVisibles().filter((t) => estado.tipos.includes(t.texto)).flatMap((t) => t.valor);
     const txt = $('a35Buscar').value.trim();
     return {
+      ...(conPsm() ? { p_modulo: modulo() } : {}),
       p_tipos: tipos.length ? tipos : null,
       p_estado: $('a35Estado').value || null,
       p_desde: $('a35Desde').value || null,
@@ -57,10 +75,10 @@
   async function cargar() {
     const tbody = $('a35Tbody');
     const mia = ++solicitud;
-    if (!estado.filas.length) tbody.innerHTML = `<tr><td colspan="9" class="a35-vacio"><span class="a35-spinner"></span></td></tr>`;
+    if (!estado.filas.length) tbody.innerHTML = `<tr><td colspan="${columnas()}" class="a35-vacio"><span class="a35-spinner"></span></td></tr>`;
     else tbody.style.opacity = '.5';
     try {
-      const { data, error } = await supabaseClient.rpc('agente35_listar', parametros());
+      const { data, error } = await supabaseClient.rpc(rpcListar(), parametros());
       if (mia !== solicitud) return; // llegó una respuesta más nueva
       if (error) throw error;
       estado.filas = data?.filas || [];
@@ -74,7 +92,7 @@
     } catch (e) {
       if (mia !== solicitud) return;
       console.error('[agente35]', e?.message);
-      tbody.innerHTML = `<tr><td colspan="9" class="a35-vacio">No se pudo cargar la información</td></tr>`;
+      tbody.innerHTML = `<tr><td colspan="${columnas()}" class="a35-vacio">No se pudo cargar la información</td></tr>`;
     } finally {
       if (mia === solicitud) tbody.style.opacity = '';
     }
@@ -181,7 +199,7 @@
       let total = Infinity;
       for (let off = 0; off < total; off += 200) {
         btn.innerHTML = `<span class="material-symbols-rounded">hourglass_empty</span> ${filas.length.toLocaleString('es-CO')}…`;
-        const { data, error } = await supabaseClient.rpc('agente35_listar', { ...base, p_offset: off, p_limit: 200 });
+        const { data, error } = await supabaseClient.rpc(rpcListar(), { ...base, p_offset: off, p_limit: 200 });
         if (error) throw error;
         total = data?.total || 0;
         const lote = data?.filas || [];
@@ -190,7 +208,7 @@
       }
       if (!filas.length) { toast('No hay filas para exportar', 'error'); return; }
 
-      const ids = filas.map((r) => String(r.poliza_id));
+      const ids = filas.filter((r) => !esFilaPsm(r)).map((r) => String(r.poliza_id));
       const sube = new Map();
       for (let i = 0; i < ids.length; i += 300) {
         const { data } = await supabaseClient.from('renovaciones').select('poliza_destino_id, operador_nombre')
@@ -209,6 +227,7 @@
       const ws = wb.addWorksheet('Agente 3.5');
       ws.columns = [
         { header: 'Fecha', key: 'fecha', width: 18 },
+        ...(conPsm() ? [{ header: 'Módulo', key: 'modulo', width: 14 }] : []),
         { header: 'Acción', key: 'accion', width: 16 },
         { header: 'Origen', key: 'origen', width: 16 },
         { header: 'Cliente', key: 'cliente', width: 32 },
@@ -226,8 +245,9 @@
       ];
       filas.forEach((r) => ws.addRow({
         fecha: fecha(r.created_at),
+        modulo: esFilaPsm(r) ? 'PSM Maxguard' : 'Pólizas',
         accion: r.tipo === 'Nuevo' ? 'Nueva' : r.tipo,
-        origen: r.origen && r.origen !== r.tipo ? r.origen : '',
+        origen: !esFilaPsm(r) && r.origen && r.origen !== r.tipo ? r.origen : '',
         cliente: r.cliente_nombre || '', tel: r.cliente_telefono || '', estadoUs: r.estado_usa || '', compania: r.compania || '',
         poliza: r.numero_poliza || '', operador: r.operador_nombre || '',
         agente: agentes.get(String(r.poliza_id))?.pol || agentes.get(String(r.poliza_id))?.cli || '',
@@ -238,7 +258,7 @@
       ws.getRow(1).font = { bold: true, color: { argb: 'FFFFFFFF' } };
       ws.getRow(1).fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF6366F1' } };
       ws.views = [{ state: 'frozen', ySplit: 1 }];
-      ws.autoFilter = { from: 'A1', to: 'O1' };
+      ws.autoFilter = { from: 'A1', to: conPsm() ? 'P1' : 'O1' };
 
       const buf = await wb.xlsx.writeBuffer();
       const hoy = new Date();
@@ -262,7 +282,7 @@
   let subiendo = new Map();
   async function cargarSubiendo() {
     try {
-      const ids = estado.filas.map((r) => String(r.poliza_id)).filter(Boolean);
+      const ids = estado.filas.filter((r) => !esFilaPsm(r)).map((r) => String(r.poliza_id)).filter(Boolean);
       if (!ids.length) { subiendo = new Map(); return; }
       const { data, error } = await supabaseClient.from('renovaciones')
         .select('poliza_destino_id, operador_nombre').eq('estado', 'en_proceso').in('poliza_destino_id', ids);
@@ -287,18 +307,20 @@
   function pintarTabla() {
     const tbody = $('a35Tbody');
     if (!estado.filas.length) {
-      tbody.innerHTML = `<tr><td colspan="9" class="a35-vacio">Sin registros</td></tr>`;
+      tbody.innerHTML = `<tr><td colspan="${columnas()}" class="a35-vacio">Sin registros</td></tr>`;
       return;
     }
+    const mod = conPsm();
     tbody.innerHTML = estado.filas.map((r, i) => `
-      <tr>
+      <tr${mod ? ` class="mod-fila-${esFilaPsm(r) ? 'psm' : 'polizas'}"` : ''}>
         <td class="a35-nowrap">${esc(fecha(r.created_at))}</td>
+        ${mod ? `<td>${window.Modulos.insignia(esFilaPsm(r) ? 'psm' : 'polizas')}</td>` : ''}
         <td>
           <span class="a35-tipo">${esc(r.tipo === 'Nuevo' ? 'Nueva' : r.tipo)}</span>
-          ${r.origen && r.origen !== r.tipo ? `<div class="a35-sub a35-origen">Póliza ${esc(ORIGEN_TXT[r.origen] || r.origen)}</div>` : ''}
+          ${!esFilaPsm(r) && r.origen && r.origen !== r.tipo ? `<div class="a35-sub a35-origen">Póliza ${esc(ORIGEN_TXT[r.origen] || r.origen)}</div>` : ''}
         </td>
         <td>
-          <a class="a35-cliente" href="./cliente_editar.html?id=${encodeURIComponent(r.cliente_id)}&abrir=agente35">${esc(r.cliente_nombre || '—')}</a>
+          <a class="a35-cliente${esFilaPsm(r) ? ' a35-cliente-psm' : ''}" href="${enlaceFicha(r)}">${esc(r.cliente_nombre || '—')}</a>
           <div class="a35-sub">${esc(r.cliente_telefono || '')}</div>
         </td>
         <td>${esc(r.compania || '')}</td>
@@ -344,7 +366,7 @@
   }
 
   function pintarTipos() {
-    $('a35Tipos').innerHTML = TIPOS.map((t) =>
+    $('a35Tipos').innerHTML = tiposVisibles().map((t) =>
       `<button type="button" class="a35-chip${estado.tipos.includes(t.texto) ? ' activo' : ''}" data-tipo="${esc(t.texto)}">${esc(t.texto)}</button>`).join('');
     $('a35Tipos').querySelectorAll('[data-tipo]').forEach((b) => b.addEventListener('click', () => {
       const v = b.dataset.tipo;
@@ -358,6 +380,7 @@
   // ------------------------------------------------------------ guardar
   async function guardar(fila, nuevoEstado, nuevasNotas) {
     if (!estado.puedeEditar) return false;
+    if (esFilaPsm(fila)) return guardarPsm(fila, nuevoEstado, nuevasNotas);
     try {
       const { data, error } = await supabaseClient.from('polizas')
         .update({ agente35_estado: nuevoEstado, agente35_notas: nuevasNotas ?? null })
@@ -377,6 +400,23 @@
     }
   }
 
+  // Pólizas PSM: el cambio pasa por la función psm_agente35_actualizar (valida permiso y estado)
+  async function guardarPsm(fila, nuevoEstado, nuevasNotas) {
+    try {
+      const { error } = await supabaseClient.rpc('psm_agente35_actualizar',
+        { p_poliza: fila.poliza_id, p_estado: nuevoEstado, p_notas: nuevasNotas ?? null });
+      if (error) throw error;
+      Object.assign(fila, { agente35_estado: nuevoEstado, agente35_notas: (nuevasNotas || '').trim() || null });
+      cargar();
+      toast('Guardado');
+      return true;
+    } catch (e) {
+      console.error('[agente35] guardar PSM', e?.message);
+      toast('No se pudo guardar: ' + String(e.message || e).replace(/^PSM:\s*/, ''), 'error');
+      return false;
+    }
+  }
+
   // ------------------------------------------------------------ modal
   function abrirModal(fila) {
     estado.actual = fila;
@@ -388,7 +428,7 @@
     $('a35ModalGuardar').style.display = estado.puedeEditar ? '' : 'none';
     $('a35ModalMeta').textContent = fila.agente35_actualizado_por
       ? `${fila.agente35_actualizado_por} · ${fecha(fila.agente35_fecha_actualizacion)}` : '';
-    $('a35ModalFicha').href = `./cliente_editar.html?id=${encodeURIComponent(fila.cliente_id)}&abrir=agente35`;
+    $('a35ModalFicha').href = enlaceFicha(fila);
     $('a35Modal').classList.add('activo');
   }
   function cerrarModal() { $('a35Modal').classList.remove('activo'); estado.actual = null; }
@@ -404,6 +444,21 @@
     if (puede('exportar_agente35')) pintarExportar();
 
     $('a35Estado').insertAdjacentHTML('beforeend', ESTADOS.map((e) => `<option value="${esc(e)}">${esc(e)}</option>`).join(''));
+    if (window.Modulos && Modulos.puedePsm()) {
+      $('a35ThModulo').hidden = false;
+      selModulo = Modulos.selector($('a35Modulo'), {
+        clave: 'agente35',
+        alCambiar: () => {
+          const validos = tiposVisibles().map((t) => t.texto);
+          estado.tipos = estado.tipos.filter((t) => validos.includes(t));
+          estado.filas = [];
+          $('a35ThModulo').hidden = !conPsm();
+          pintarTipos();
+          reiniciar();
+        },
+      });
+      $('a35ThModulo').hidden = !conPsm();
+    }
     pintarTipos();
 
     $('a35Estado').addEventListener('change', reiniciar);

@@ -7,6 +7,8 @@ let movimientosFiltrados = [];
 let periodoActual        = 'mes';
 let esSupervisorOAdmin   = false;
 let modoUnico            = false;
+let puedeVerPsm          = false;   // PSM Maxguard: con psm_ver se cargan también sus movimientos
+let selectorModulo       = null;
 
 const TABLA_TAMANIO_PAGINA = 200;
 let filasVisiblesEnTabla   = TABLA_TAMANIO_PAGINA;
@@ -21,7 +23,21 @@ const TIPOS_MOV = {
     'Cambio de vida':     { label: 'Cambio de vida',     color: '#06b6d4', icon: 'family_restroom' },
     'Editado':            { label: 'Editado',            color: '#94a3b8', icon: 'edit_note' },
     'Seguimiento':        { label: 'Seguimiento',        color: '#ec4899', icon: 'phone_in_talk' },
+    // PSM Maxguard (tabla psm_movimientos)
+    'Registro PSM':         { label: 'Registro PSM',         color: '#0d9488', icon: 'add_circle' },
+    'Modificación PSM':     { label: 'Modificación PSM',     color: '#0d9488', icon: 'edit_note' },
+    'Cambio de estado PSM': { label: 'Cambio de estado PSM', color: '#0d9488', icon: 'swap_vert' },
+    'Cambio de plan PSM':   { label: 'Cambio de plan PSM',   color: '#0d9488', icon: 'sync_alt' },
+    'Seguimiento PSM':      { label: 'Seguimiento PSM',      color: '#0d9488', icon: 'phone_in_talk' },
+    'Cancelación PSM':      { label: 'Cancelación PSM',      color: '#0d9488', icon: 'cancel' },
+    'Recuperación PSM':     { label: 'Recuperación PSM',     color: '#0d9488', icon: 'published_with_changes' },
 };
+const TIPOS_PSM = {
+    registro: 'Registro PSM', modificacion: 'Modificación PSM', cambio_estado: 'Cambio de estado PSM',
+    cambio_plan: 'Cambio de plan PSM', seguimiento: 'Seguimiento PSM', cancelacion: 'Cancelación PSM',
+    recuperacion: 'Recuperación PSM'
+};
+const escMov = (v) => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 // ── Init ──────────────────────────────────────
 document.addEventListener('DOMContentLoaded', async () => {
@@ -40,6 +56,14 @@ document.addEventListener('DOMContentLoaded', async () => {
     if (esSupervisorOAdmin) {
         document.getElementById('thObsSup').style.display = '';
     }
+
+    // PSM Maxguard: selector de módulo, columna Módulo, tipos y tarjetas PSM
+    puedeVerPsm = window.Modulos?.puedePsm() || false;
+    selectorModulo = window.Modulos?.selector(document.getElementById('movModulo'), {
+        alCambiar: () => { poblarDropdownCompanias(); aplicarFiltros(); }
+    });
+    document.querySelectorAll('.mov-solo-psm').forEach(el => { el.hidden = !puedeVerPsm; });
+    if (puedeVerPsm) document.getElementById('thCompania').textContent = 'Compañía / plan';
 
     inicializarFlatpickr();
     await cargarOperadoresDropdown();
@@ -202,6 +226,7 @@ async function cargarMovimientos() {
         const data = await fetchTodasLasFilas(construirQuery);
 
         todosLosMovimientos = (data || []).map(m => ({
+            modulo:        'polizas',
             uid:           m.id,
             fecha:         m.fecha || m.created_at,
             operador:      m.operador_nombre  || '—',
@@ -244,6 +269,11 @@ async function cargarMovimientos() {
             }));
         }
 
+        if (puedeVerPsm) {
+            todosLosMovimientos = todosLosMovimientos.concat(await cargarMovimientosPsm(desde, hastaFin));
+            todosLosMovimientos.sort((a, b) => String(b.fecha).localeCompare(String(a.fecha)));
+        }
+
         poblarDropdownCompanias();
         aplicarFiltros();
 
@@ -253,6 +283,59 @@ async function cargarMovimientos() {
         mostrarCargando(false);
     }
 }
+// ── Movimientos PSM Maxguard (consulta aparte; Pólizas no cambia) ──
+async function cargarMovimientosPsm(desde, hastaFin) {
+    try {
+        const filas = await fetchTodasLasFilas(() => {
+            let q = supabaseClient
+                .from('psm_movimientos')
+                .select('id, poliza_id, cliente_id, fecha, tipo, detalle, operador_nombre, cliente_nombre, cliente_telefono, plan_nombre, agente_nombre, observacion_operador, observacion_supervisor, created_at')
+                .gte('fecha', desde)
+                .lte('fecha', hastaFin)
+                .order('fecha', { ascending: false })
+                .order('id', { ascending: false });
+            if (!esAdministrador() && !datosUsuario?.es_supervisor) {
+                q = q.eq('operador_nombre', datosUsuario?.nombre);
+            }
+            return q;
+        });
+
+        // Estado de Agente 3.5 de cada póliza PSM
+        const ids = [...new Set(filas.map(m => m.poliza_id).filter(Boolean))];
+        const mapa = {};
+        for (let i = 0; i < ids.length; i += 300) {
+            const { data } = await supabaseClient.from('psm_polizas')
+                .select('id, agente35_estado').in('id', ids.slice(i, i + 300));
+            (data || []).forEach(p => { mapa[p.id] = p.agente35_estado || '-'; });
+        }
+
+        return filas.map(m => ({
+            modulo:         'psm',
+            uid:            m.id,
+            fecha:          m.fecha || m.created_at,
+            operador:       m.operador_nombre  || '—',
+            cliente:        m.cliente_nombre   || '—',
+            cliente_id:     m.cliente_id,
+            poliza_id:      m.poliza_id,
+            telefono:       m.cliente_telefono || '—',
+            compania:       m.plan_nombre      || '—',
+            tipo:           TIPOS_PSM[m.tipo]  || m.tipo,
+            detalle:        m.detalle          || '',
+            observacion:    m.observacion_operador   || '',
+            obs_supervisor: m.observacion_supervisor || '',
+            agente35:       mapa[m.poliza_id] || '-',
+        }));
+    } catch (e) {
+        // Si PSM falla, Movimientos de Pólizas sigue funcionando
+        console.error('❌ Error cargando movimientos PSM:', e?.message);
+        return [];
+    }
+}
+
+function moduloElegido() {
+    return puedeVerPsm ? (selectorModulo?.valor() || 'todos') : 'polizas';
+}
+
 function recargarMovimientos() {
     todosLosMovimientos = [];
     cargarMovimientos();
@@ -292,7 +375,9 @@ function aplicarFiltros() {
     const compania = document.getElementById('filtroCompania')?.value || '';
     const busqueda = (document.getElementById('movBusqueda')?.value || '').toLowerCase();
 
+    const modulo = moduloElegido();
     movimientosFiltrados = todosLosMovimientos.filter(m => {
+        if (modulo !== 'todos' && m.modulo !== modulo)  return false;
         if (operadoresSeleccionados.length > 0 && !operadoresSeleccionados.includes(m.operador))     return false;
         if (tiposSeleccionados.length > 0 && !tiposSeleccionados.includes(m.tipo))          return false;
         if (compania && m.compania !== compania)     return false;
@@ -371,18 +456,22 @@ document.addEventListener('click', e => {
 
 // ── Poblar dropdown compañías ─────────────────
 function poblarDropdownCompanias() {
+    const modulo = moduloElegido();
     const companias = [...new Set(
-        todosLosMovimientos.map(m => m.compania).filter(Boolean)
+        todosLosMovimientos.filter(m => modulo === 'todos' || m.modulo === modulo)
+            .map(m => m.compania).filter(c => c && c !== '—')
     )].sort();
 
     const sel = document.getElementById('filtroCompania');
-    sel.innerHTML = '<option value="">Todas las compañías</option>';
+    const anterior = sel.value;
+    sel.innerHTML = `<option value="">${modulo === 'psm' ? 'Todos los planes PSM' : puedeVerPsm && modulo === 'todos' ? 'Compañía / plan PSM' : 'Todas las compañías'}</option>`;
     companias.forEach(c => {
         const opt = document.createElement('option');
         opt.value = c;
         opt.textContent = c;
         sel.appendChild(opt);
     });
+    if (companias.includes(anterior)) sel.value = anterior;
 }
 
 // ── Cards de resumen ──────────────────────────
@@ -398,6 +487,10 @@ function actualizarCards() {
         m.filter(x => x.tipo === 'Cambio de vida').length;
     document.getElementById('cardMods').textContent =
         m.filter(x => x.tipo === 'Editado').length;
+    if (puedeVerPsm) {
+        document.getElementById('cardPsm').textContent = m.filter(x => x.modulo === 'psm').length;
+        document.getElementById('cardPsmRegistros').textContent = m.filter(x => x.tipo === 'Registro PSM').length;
+    }
 }
 
 // ── Ranking de operadores ─────────────────────
@@ -409,7 +502,7 @@ function renderizarRanking() {
     if (!lista) return;
 
     // Agrupar por operador — solo tipos productivos
-    const TIPOS_PRODUCTIVOS = ['Nueva', 'Venta con registro'];
+    const TIPOS_PRODUCTIVOS = ['Nueva', 'Venta con registro', 'Registro PSM'];
     const conteo = {};
     movimientosFiltrados
         .filter(m => TIPOS_PRODUCTIVOS.includes(m.tipo))
@@ -451,7 +544,7 @@ function renderizarTabla() {
     if (movimientosFiltrados.length === 0) {
         tbody.innerHTML = `
             <tr>
-                <td colspan="10" class="mov-empty">
+                <td colspan="${columnasTabla()}" class="mov-empty">
                     <span class="material-symbols-rounded">search_off</span>
                     <p>No hay movimientos en este período</p>
                 </td>
@@ -469,7 +562,7 @@ function renderizarTabla() {
         // Celda de observación para supervisor/admin
         const celdaObsSup = esSupervisorOAdmin
             ? `<td class="mov-td-obs">
-                <div class="mov-obs-wrap" data-uid="${m.uid}">
+                <div class="mov-obs-wrap" data-uid="${m.uid}" data-modulo="${m.modulo}">
                     <span class="mov-obs-texto ${m.obs_supervisor ? '' : 'mov-obs-vacia'}"
                           onclick="editarObservacion(this)">
                         ${m.obs_supervisor || '+ Agregar nota'}
@@ -485,14 +578,17 @@ function renderizarTabla() {
                </td>`
             : '';
 
+        const esPsm = m.modulo === 'psm';
+        const enlaceCliente = esPsm
+            ? (m.poliza_id ? `./psm_poliza.html?id=${encodeURIComponent(m.poliza_id)}` : '')
+            : `./cliente_editar.html?id=${m.cliente_id}`;
         return `
-            <tr>
+            <tr class="${puedeVerPsm ? 'mod-fila-' + m.modulo : ''}">
                 <td class="mov-td-fecha">${fecha}</td>
+                ${puedeVerPsm ? `<td>${window.Modulos.insignia(m.modulo)}</td>` : ''}
                 <td class="mov-td-op">${m.operador}</td>
-                <td class="mov-td-cliente">
-                    <a href="./cliente_editar.html?id=${m.cliente_id}" target="_blank">
-                        ${m.cliente}
-                    </a>
+                <td class="mov-td-cliente ${esPsm ? 'mov-cliente-psm' : ''}">
+                    ${enlaceCliente ? `<a href="${enlaceCliente}" target="_blank">${esPsm ? escMov(m.cliente) : m.cliente}</a>` : escMov(m.cliente)}
                 </td>
                 <td>${m.telefono}</td>
                 <td>${m.compania}</td>
@@ -517,7 +613,7 @@ function renderizarTabla() {
     }).join('');
 
     if (filasVisiblesEnTabla < movimientosFiltrados.length) {
-        const colspan = esSupervisorOAdmin ? 10 : 9;
+        const colspan = columnasTabla();
         const restantes = movimientosFiltrados.length - filasVisiblesEnTabla;
         tbody.innerHTML += `
             <tr>
@@ -534,6 +630,10 @@ function renderizarTabla() {
 
     document.getElementById('thObsSup').style.display = esSupervisorOAdmin ? '' : 'none';
     mostrarCargando(false);
+}
+
+function columnasTabla() {
+    return 9 + (esSupervisorOAdmin ? 1 : 0) + (puedeVerPsm ? 1 : 0);
 }
 
 function cargarMasFilasTabla() {
@@ -559,17 +659,19 @@ async function guardarObservacion(btnEl) {
     const wrap  = btnEl.closest('.mov-obs-wrap');
     const texto = wrap.querySelector('.mov-obs-input').value.trim();
     const movId = wrap.dataset.uid;
+    // Cada observación se guarda en la tabla de su módulo
+    const tabla = wrap.dataset.modulo === 'psm' ? 'psm_movimientos' : 'movimientos';
 
     try {
         const { error } = await supabaseClient
-            .from('movimientos')
+            .from(tabla)
             .update({ observacion_supervisor: texto })
             .eq('id', movId);
 
         if (error) throw error;
 
         // Actualizar en memoria para no recargar toda la lista
-        const mov = todosLosMovimientos.find(m => m.uid === movId);
+        const mov = todosLosMovimientos.find(m => m.uid === movId && m.modulo === (wrap.dataset.modulo || 'polizas'));
         if (mov) mov.obs_supervisor = texto;
 
         const span = wrap.querySelector('.mov-obs-texto');
@@ -589,10 +691,11 @@ function exportarExcel() {
 
     const filas = movimientosFiltrados.map(m => ({
         'Fecha':           formatearFechaCorta(m.fecha),
+        ...(puedeVerPsm ? { 'Módulo': m.modulo === 'psm' ? 'PSM Maxguard' : 'Pólizas' } : {}),
         'Operador':        m.operador,
         'Cliente':         m.cliente,
         'Teléfono':        m.telefono,
-        'Compañía':        m.compania,
+        [puedeVerPsm ? 'Compañía / plan' : 'Compañía']: m.compania,
         'Tipo':            TIPOS_MOV[m.tipo]?.label || m.tipo,
         'Detalle':         m.detalle,
         'Observación':     m.observacion,
@@ -603,7 +706,7 @@ function exportarExcel() {
     const ws = XLSX.utils.json_to_sheet(filas);
 
     ws['!cols'] = [
-        { wch: 12 }, { wch: 20 }, { wch: 28 },
+        { wch: 12 }, ...(puedeVerPsm ? [{ wch: 14 }] : []), { wch: 20 }, { wch: 28 },
         { wch: 14 }, { wch: 18 }, { wch: 18 },
         { wch: 35 }, { wch: 30 }, { wch: 30 }
     ];
@@ -625,7 +728,7 @@ function mostrarCargando(show) {
     if (!show) return;
     document.getElementById('movTbody').innerHTML = `
         <tr>
-            <td colspan="9" class="mov-loading">
+            <td colspan="${columnasTabla()}" class="mov-loading">
                 <div class="mov-spinner"></div>
                 Cargando movimientos...
             </td>

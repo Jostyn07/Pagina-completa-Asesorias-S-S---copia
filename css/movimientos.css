@@ -618,3 +618,12 @@
 .mov-dropdown-search input:focus {
     border-color: #6366f1;
 }
+/* ── PSM Maxguard (selector de módulo y tarjetas; ver css/modulos.css) ── */
+.mov-solo-psm[hidden] { display: none !important; }
+.mov-modulo { margin-left: auto; }
+.mov-card-psm .mov-card-icon { background: #f0fdfa; color: #0f766e; }
+[data-theme="dark"] .mov-card-psm .mov-card-icon { background: #10262a; color: #5eead4; }
+.mov-chk-grupo { padding: 8px 10px 4px; font-size: .72rem; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: #0f766e; border-top: 1px solid var(--border-color, #e2e8f0); margin-top: 4px; }
+.mov-cliente-psm a { color: #0f766e; }
+[data-theme="dark"] .mov-cliente-psm a { color: #5eead4; }
+@media (max-width: 900px) { .mov-modulo { margin-left: 0; } }

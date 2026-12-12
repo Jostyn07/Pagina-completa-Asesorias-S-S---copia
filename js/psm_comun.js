@@ -1,114 +1,108 @@
 (function () {
-    'use strict';
-    if (window.PSM) return;
+  'use strict';
+  if (window.PSM) return;
 
-    const sb = () => (typeof supabaseClient !== 'undefined' ? supabaseClient : window.supabaseClient);
+  const sb = () => (typeof supabaseClient !== 'undefined' ? supabaseClient : window.supabaseClient);
 
-    // -------------------------------------------- Textos
+  // ------------------------------------------------------------------ Textos
+  const ESTADOS = {
+    pendiente:  'Pendiente',
+    activa:     'Activa',
+    suspendida: 'Suspendida',
+    cancelada:  'Cancelada',
+    recuperada: 'Recuperada'
+  };
+  const MOTIVOS_ESTADO = {
+    pago_declinado: 'Pago declinado',
+    solicitud_cliente: 'Solicitud del cliente',
+    otro: 'Otro'
+  };
+  const PAGOS = {
+    pendiente: 'Pendiente',
+    pendiente_confirmar: 'Pendiente de confirmar',
+    pagado: 'Pagado',
+    pago_declinado: 'Pago declinado'
+  };
+  const SEGUIMIENTO_MOTIVOS = {
+    confirmar_pago: 'Confirmar pago',
+    envio_documentos: 'Envío de documentos',
+    seguimiento_aplicacion: 'Seguimiento de aplicación',
+    validacion_plan: 'Validación de plan',
+    otro: 'Otro'
+  };
+  const SEGUIMIENTO_ESTADOS = {
+    programado: 'Programado',
+    completado: 'Completado',
+    no_contesta: 'No contesta',
+    cancelado: 'Cancelado'
+  };
+  const DOC_SUBTIPOS = {
+    permiso_trabajo: 'Permiso de trabajo',
+    residencia: 'Residencia',
+    ciudadania_acta_nacimiento: 'Ciudadanía · Acta de nacimiento',
+    ciudadania_pasaporte: 'Ciudadanía · Pasaporte',
+    ciudadania_licencia: 'Ciudadanía · Licencia',
+    ciudadania_naturalizacion: 'Ciudadanía · Naturalización',
+    f1: 'F1',
+    consentimiento: 'Consentimiento',
+    evidencia: 'Evidencia',
+    ssn: 'SSN',
+    licencia: 'Licencia',
+    audio: 'Audio',
+    resumen_plan: 'Resumen del plan',
+    factura_aseguradora: 'Factura de la aseguradora',
+    carta_aseguradora: 'Carta de la aseguradora',
+    tarjeta_seguro: 'Tarjeta del seguro',
+    carta_uscis: 'Carta de USCIS',
+    otro: 'Otro'
+  };
 
-    const ESTADOS = {
-        pendiente: 'Pendiente',
-        activa: 'Activa',
-        suspendida: 'Suspendida',
-        cancelada: 'Cancelada',
-        recuperada: 'Recuperada'
-    };
-    
-    const MOTIVOS_ESTADOS = {
-        pago_declinado: 'Pago declinado',
-        solicitud_cliente: 'Solicitud del cliente',
-        documentos_incompletos: 'Documento incompletos',
-        otro: 'Otro'
-    };
-    const PAGOS = {
-        pendiente: 'Pendiente',
-        pendiente_confirmar: 'Solicitud del cliente',
-        pagado: 'Pagado',
-        pago_declinado: 'Pago declinado' 
-    };
-    const SEGUIMIENTO_MOTIVOS = {
-        confirmar_pago: 'Confirmar pago',
-        envio_documentos: 'Envío de documentos',
-        seguimiento_aplicacion: 'Seguimiento de aplicación',
-        validacion_plan: 'Validación de plan',
-        otro: 'Otro'
-    };
-    const SEGUIMIENTO_ESTADOS = {
-        programado: 'Programado',
-        completado: 'Completado',
-        no_contesta: 'No contesta',
-        cancelado: 'Cancelado'
-    };
-    const DOC_SUBTIPOS = {
-        permiso_trabajo: 'Permiso de trabajo',
-        residencia: 'Residencia',
-        ciudadania_acta_nacimiento: 'Ciudadanía · Acta de nacimiento',
-        ciudadania_pasaporte: 'Ciudadanía · Pasaporte',
-        ciudadania_licencia: 'Ciudadanía · Licencia',
-        ciudadania_naturalizacion: 'Ciudadanía · Naturalización',
-        f1: 'F1',
-        consentimiento: 'Consentimiento',
-        evidencia: 'Evidencia',
-        ssn: 'SSN',
-        licencia: 'Licencia',
-        audio: 'Audio',
-        resumen_plan: 'Resumen del plan',
-        factura_aseguradora: 'Factura de la aseguradora',
-        carta_aseguradora: 'Carta de la aseguradora',
-        tarjeta_seguro: 'Tarjeta del seguro',
-        carta_uscis: 'Carta de USCIS',
-        otro: 'Otro'
-    }
+  // ------------------------------------------------------------------ Formatos
+  const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
-// ------------------------------------------------ Formatos
-    const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]))
+  // 'YYYY-MM-DD' se toma como fecha local (sin correr un día por zona horaria)
+  function aFecha(v) {
+    if (!v) return null;
+    if (v instanceof Date) return v;
+    if (/^\d{4}-\d{2}-\d{2}$/.test(v)) { const [a, m, d] = v.split('-').map(Number); return new Date(a, m - 1, d); }
+    const f = new Date(v);
+    return isNaN(f) ? null : f;
+  }
+  const dos = (n) => String(n).padStart(2, '0');
+  function fecha(v) { const f = aFecha(v); return f ? `${dos(f.getDate())}/${dos(f.getMonth() + 1)}/${f.getFullYear()}` : ''; }
+  function fechaHora(v) {
+    const f = aFecha(v);
+    if (!f) return '';
+    const h = f.getHours(), m = f.getMinutes();
+    return `${fecha(f)} ${((h + 11) % 12) + 1}:${dos(m)} ${h < 12 ? 'a. m.' : 'p. m.'}`;
+  }
+  function iso(f) { f = aFecha(f); return f ? `${f.getFullYear()}-${dos(f.getMonth() + 1)}-${dos(f.getDate())}` : null; }
+  const MESES = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic'];
+  const MESES_LARGOS = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+  function mesCorto(v) { const f = aFecha(v); return f ? MESES[f.getMonth()] : ''; }
+  function mesLargo(v) { const f = aFecha(v); return f ? `${MESES_LARGOS[f.getMonth()]} ${f.getFullYear()}` : ''; }
 
-    // 'YYYY-MM-DD' se toma como fecha loca
-        function aFecha(v) {
-        if (!v) return null;
-        if (v instanceof Date) return v;
-        if (/^\d{4}-\d{2}-\d{2}$/.test(v)) { const [a, m, d] = v.split('-').map(Number); return new Date(a, m - 1, d); }
-        const f = new Date(v);
-        return isNaN(f) ? null : f;
-    }
+  const fmtDinero = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' });
+  const fmtNumero = new Intl.NumberFormat('en-US');
+  const dinero = (v) => (v === null || v === undefined || v === '' ? '' : fmtDinero.format(Number(v)));
+  const numero = (v) => fmtNumero.format(Number(v) || 0);
+  const pct = (v, dec = 1) => `${(Number(v) || 0).toFixed(dec)}%`;
 
-    const dos = (n) => String(n).padStart(2, '0');
-    function fecha(v) { const f = aFecha(v); return f ? `${dos(f.getDate())}/${dos(f.getMonth() + 1)}/${f.getFullYear()}` : ''; }
+  // Hoy en Bogotá (zona del CRM), como 'YYYY-MM-DD'
+  function hoy() {
+    return new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Bogota', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+  }
 
-    function fechaHora(v) {
-        const f = aFecha(v);
-        if (!f) return '';
-        const h = f.getHours(), m = f.getMinutes();
-        return `${fecha(f)} ${((h + 11) % 12) + 1}:${dos(m)} ${h < 12 ? 'a. m.' : 'p. m.'}`;
-    }
+  function insignia(clase, texto) { return `<span class="psm-insignia ${esc(clase)}">${esc(texto)}</span>`; }
+  const insigniaEstado = (e) => insignia(e, ESTADOS[e] || e);
+  const insigniaPago = (e) => insignia(e, PAGOS[e] || e);
+  const insigniaSeguimiento = (e) => insignia(e, SEGUIMIENTO_ESTADOS[e] || e);
+  const nombrePlan = (codigo) => (codigo ? `Maxguard ${codigo}` : '');
+  const insigniaPlan = (codigo) => insignia('plan', nombrePlan(codigo));
 
-    function iso(f) { f = aFecha(f); return f ? `${f.getFullYear()}-${dos(f.getMonth() + 1)}-${dos(f.getDate())}` : null; }
-    const MESES = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic'];
-    const MESES_LARGOS = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
-    function mesCorto(v) { const f = aFecha(v); return f ? MESES[f.getMonth()] : ''; }
-    function mesLargo(v) { const f = aFecha(v); return f ? `${MESES_LARGOS[f.getMonth()]} ${f.getFullYear()}` : ''; }
+  function nombreCompleto(o) { return [o?.nombres, o?.apellidos].filter(Boolean).join(' '); }
 
-    const fmtDinero = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' });
-    const fmtNumero = new Intl.NumberFormat('en-US');
-    const dinero = (v) => (v === null || v === undefined || v === '' ? '' : fmtDinero.format(Number(v)));
-    const numero = (v) => fmtNumero.format(Number(v) || 0);
-    const pct = (v, dec = 1) => `${(Number(v) || 0).toFixed(dec)}%`;
-
-      // Hoy en Bogotá (zona del CRM), como 'YYYY-MM-DD'
-    function hoy() {
-        return new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Bogota', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
-    }
-
-    function insignia(clase, texto) { return `<span class="psm-insignia ${esc(clase)}">${esc(texto)}</span>`; }
-    const insigniaEstado = (e) => insignia(e, ESTADOS[e] || e);
-    const insigniaPago = (e) => insignia(e, PAGOS[e] || e);
-    const insigniaSeguimiento = (e) => insignia(e, SEGUIMIENTO_ESTADOS[e] || e);
-    const nombrePlan = (codigo) => (codigo ? `Maxguard ${codigo}` : '');
-    const insigniaPlan = (codigo) => insignia('plan', nombrePlan(codigo));
-
-    function nombreCompleto(o) { return [o?.nombres, o?.apellidos].filter(Boolean).join(' '); }
-
-    // ------------------------------------------------------------------ Usuario y permisos
+  // ------------------------------------------------------------------ Usuario y permisos
   let listoPromesa = null;
   function listo() {
     if (listoPromesa) return listoPromesa;
@@ -219,65 +213,65 @@
 
     let temporizador = null;
     const ocultar = () => {
-        clearTimeout(temporizador);
-        temporizador = null;
-        valor.innerHTML = mascara(campo, ult4);
-        cont.classList.remove('visible');
-        btn.setAttribute('aria-label', 'Mostrar dato completo');
-        btn.firstElementChild.textContent = 'visibility';
+      clearTimeout(temporizador);
+      temporizador = null;
+      valor.innerHTML = mascara(campo, ult4);
+      cont.classList.remove('visible');
+      btn.setAttribute('aria-label', 'Mostrar dato completo');
+      btn.firstElementChild.textContent = 'visibility';
     };
 
     btn.addEventListener('click', async () => {
-        if (cont.classList.contains('visible')) return ocultar();
-        btn.disabled = true;
-        try {
-            const completo = await rpc('psm_ver_dato', { p_campo: campo, p_id: id });
-            if (!completo) { aviso('Este dato no está registrado', 'error'); return; }
-            valor.textContent = formatoCompleto(campo, completo);
-            cont.classList.add('visible');
-            btn.setAttribute('aria-label', 'Ocultar dato');
-            btn.firstElementChild.textContent = 'visibility_off';
-            temporizador = setTimeout(ocultar, VISIBLE_MS);
-        } catch (e) {
-            error(e);
-        } finally {
-            btn.disabled = false;
-        }
+      if (cont.classList.contains('visible')) return ocultar();
+      btn.disabled = true;
+      try {
+        const completo = await rpc('psm_ver_dato', { p_campo: campo, p_id: id });
+        if (!completo) { aviso('Este dato no está registrado', 'error'); return; }
+        valor.textContent = formatoCompleto(campo, completo);
+        cont.classList.add('visible');
+        btn.setAttribute('aria-label', 'Ocultar dato');
+        btn.firstElementChild.textContent = 'visibility_off';
+        temporizador = setTimeout(ocultar, VISIBLE_MS);
+      } catch (e) {
+        error(e);
+      } finally {
+        btn.disabled = false;
+      }
     });
 
     // Si el elemento sale de la página, se borra el dato de la memoria
-        cont._psmOcultar = ocultar;
-        return cont;
-    }
+    cont._psmOcultar = ocultar;
+    return cont;
+  }
 
-    // Oculta todos los datos visibles (por ejemplo, al cerrar un modal)
-    function ocultarSensibles(raiz = document) {
-        raiz.querySelectorAll('.psm-sensible.visible').forEach((el) => el._psmOcultar && el._psmOcultar());
-    }
+  // Oculta todos los datos visibles (por ejemplo, al cerrar un modal)
+  function ocultarSensibles(raiz = document) {
+    raiz.querySelectorAll('.psm-sensible.visible').forEach((el) => el._psmOcultar && el._psmOcultar());
+  }
 
-    // ------------------------------------------------------------------ Utilidades
-    function debounce(fn, ms = 300) {
-        let t = null;
-        return (...a) => { clearTimeout(t); t = setTimeout(() => fn(...a), ms); };
-    }
+  // ------------------------------------------------------------------ Utilidades
+  function debounce(fn, ms = 300) {
+    let t = null;
+    return (...a) => { clearTimeout(t); t = setTimeout(() => fn(...a), ms); };
+  }
 
-    // Variación contra el periodo anterior: { texto, clase } o null si no hay base
-    function variacion(actual, anterior) {
-        if (anterior === null || anterior === undefined) return null;
-        const a = Number(actual) || 0, b = Number(anterior) || 0;
-        if (b === 0) return a === 0 ? { texto: '0%', clase: 'igual', flecha: '' } : null;
-        const v = ((a - b) / b) * 100;
-        if (Math.abs(v) < 0.05) return { texto: '0%', clase: 'igual', flecha: '' };
-        return { texto: `${Math.abs(v).toFixed(1)}%`, clase: v > 0 ? 'sube' : 'baja', flecha: v > 0 ? '▲' : '▼' };
-    }
+  // Variación contra el periodo anterior: { texto, clase } o null si no hay base
+  function variacion(actual, anterior) {
+    if (anterior === null || anterior === undefined) return null;
+    const a = Number(actual) || 0, b = Number(anterior) || 0;
+    if (b === 0) return a === 0 ? { texto: '0%', clase: 'igual', flecha: '' } : null;
+    const v = ((a - b) / b) * 100;
+    if (Math.abs(v) < 0.05) return { texto: '0%', clase: 'igual', flecha: '' };
+    return { texto: `${Math.abs(v).toFixed(1)}%`, clase: v > 0 ? 'sube' : 'baja', flecha: v > 0 ? '▲' : '▼' };
+  }
 
-    const parametro = (nombre) => new URLSearchParams(window.location.search).get(nombre);
+  const parametro = (nombre) => new URLSearchParams(window.location.search).get(nombre);
 
-    window.PSM = {
-        sb, ESTADOS, MOTIVOS_ESTADO, PAGOS, SEGUIMIENTO_MOTIVOS, SEGUIMIENTO_ESTADOS, DOC_SUBTIPOS,
-        esc, aFecha, fecha, fechaHora, iso, mesCorto, mesLargo, dinero, numero, pct, hoy,
-        insignia, insigniaEstado, insigniaPago, insigniaSeguimiento, insigniaPlan, nombrePlan, nombreCompleto,
-        listo, puede, usuarioId, exigirAcceso, rpc, mensajeError, aviso, error,
-        datoSensible, ocultarSensibles, debounce, variacion, parametro
-    };
-}) ();
+  window.PSM = {
+    sb, ESTADOS, MOTIVOS_ESTADO, PAGOS, SEGUIMIENTO_MOTIVOS, SEGUIMIENTO_ESTADOS, DOC_SUBTIPOS,
+    esc, aFecha, fecha, fechaHora, iso, mesCorto, mesLargo, dinero, numero, pct, hoy,
+    insignia, insigniaEstado, insigniaPago, insigniaSeguimiento, insigniaPlan, nombrePlan, nombreCompleto,
+    listo, puede, usuarioId, exigirAcceso, rpc, mensajeError, aviso, error,
+    datoSensible, ocultarSensibles, debounce, variacion, parametro
+  };
+})();

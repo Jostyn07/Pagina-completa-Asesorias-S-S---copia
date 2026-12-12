@@ -1,0 +1,51 @@
+.mod-selector {
+    display: inline-flex; align-items: center; gap: 0; border: 1px solid var(--border-color, #e2e8f0);
+    border-radius: 10px; overflow: hidden; background: var(--card-background, #fff); flex-shrink: 0;
+}
+.mod-selector[hidden] { display: none !important; }
+.mod-selector-etiqueta { padding: 0 12px; font-size: .82rem; color: var(--text-muted, #64748b); white-space: nowrap; }
+.mod-selector button {
+    display: inline-flex; align-items: center; gap: 6px; padding: 7px 14px; border: 0;
+    border-left: 1px solid var(--border-color, #e2e8f0); background: transparent;
+    color: var(--text-color, #374151); font: 500 .84rem inherit; font-family: inherit; cursor: pointer; white-space: nowrap;
+}
+.mod-selector button .material-symbols-rounded { font-size: 17px; }
+.mod-selector button:hover { background: var(--background-page, #f8fafc); }
+.mod-selector button.activo { background: #1e293b; color: #fff; }
+.mod-selector button.activo[data-modulo="polizas"] { background: #6366f1; }
+.mod-selector button.activo[data-modulo="psm"] { background: #0f766e; }
+.mod-selector button:focus-visible { outline: 2px solid #6366f1; outline-offset: -2px; }
+
+.mod-insignia {
+    display: inline-flex; align-items: center; gap: 4px; padding: 2px 9px; border-radius: 999px; border: 1px solid;
+    font-size: .74rem; font-weight: 600; white-space: nowrap; line-height: 1.5;
+}
+.mod-insignia .material-symbols-rounded { font-size: 14px; }
+.mod-insignia.polizas { background: #eef2ff; color: #4f46e5; border-color: #c7d2fe; }
+.mod-insignia.psm { background: #f0fdfa; color: #0f766e; border-color: #99f6e4; }
+
+/* Fila con el color del módulo en el borde izquierdo */
+tr.mod-fila-polizas > td:first-child { box-shadow: inset 3px 0 0 #6366f1; }
+tr.mod-fila-psm > td:first-child { box-shadow: inset 3px 0 0 #14b8a6; }
+
+.mod-leyenda { display: inline-flex; align-items: center; gap: 12px; font-size: .8rem; color: var(--text-muted, #64748b); }
+.mod-leyenda span { display: inline-flex; align-items: center; gap: 5px; }
+.mod-leyenda i { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
+.mod-leyenda i.polizas { background: #6366f1; }
+.mod-leyenda i.psm { background: #14b8a6; }
+
+[data-theme="dark"] .mod-selector { background: #1a1a24; border-color: #2e2e3e; }
+[data-theme="dark"] .mod-selector button { border-left-color: #2e2e3e; color: #e2e4e9; }
+[data-theme="dark"] .mod-selector button:hover { background: #22222e; }
+[data-theme="dark"] .mod-selector button.activo { background: #e2e4e9; color: #121218; }
+[data-theme="dark"] .mod-selector button.activo[data-modulo="polizas"] { background: #6366f1; color: #fff; }
+[data-theme="dark"] .mod-selector button.activo[data-modulo="psm"] { background: #0f766e; color: #fff; }
+[data-theme="dark"] .mod-insignia.polizas { background: #23234a; color: #a5b4fc; border-color: #3a3a70; }
+[data-theme="dark"] .mod-insignia.psm { background: #10262a; color: #5eead4; border-color: #134e4a; }
+
+@media (max-width: 640px) {
+    .mod-selector { width: 100%; }
+    .mod-selector-etiqueta { display: none; }
+    .mod-selector button { flex: 1; justify-content: center; padding: 8px 6px; }
+    .mod-selector button:first-of-type { border-left: 0; }
+}

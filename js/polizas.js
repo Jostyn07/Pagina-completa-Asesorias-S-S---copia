@@ -1693,6 +1693,104 @@ async function cargarDetallePoliza(poliza) {
     }
 }
 
+// ---- Documentos en la vista rápida: los 4 más recientes del cliente y el total
+async function cargarDocumentosVistaRapida(poliza) {
+    const clienteId = poliza.cliente?.id || poliza.cliente_id;
+    if (!clienteId) return null;
+    try {
+        const { data, count, error } = await supabaseClient
+            .from('documentos')
+            .select('id, nombre, nombre_archivo, tipo_archivo, url_archivo, storage_path', { count: 'exact' })
+            .eq('cliente_id', clienteId)
+            .is('eliminado_en', null)
+            .order('created_at', { ascending: false })
+            .range(0, 3);
+        if (error) throw error;
+        return { lista: data || [], total: count ?? (data || []).length };
+    } catch (e) {
+        dbg.warn('[pólizas] no se pudieron cargar los documentos', clienteId, e);
+        return null;
+    }
+}
+
+function htmlDocumentosVistaRapida(docs, clienteId) {
+    if (!docs) return '';
+    const escD = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    const icono = (d) => {
+        const t = `${d.tipo_archivo || ''} ${d.nombre_archivo || ''}`.toLowerCase();
+        if (/pdf/.test(t)) return ['picture_as_pdf', 'pdf'];
+        if (/image|\.(png|jpe?g|gif|webp|heic)/.test(t)) return ['image', 'img'];
+        if (/audio|\.(mp3|wav|m4a|ogg)/.test(t)) return ['graphic_eq', 'audio'];
+        return ['draft', 'otro'];
+    };
+    const verTodos = clienteId ? `<a class="vr-docs-todos" href="./cliente_editar.html?id=${encodeURIComponent(clienteId)}">Ver todos</a>` : '';
+    const cuerpo = docs.lista.length
+        ? `<div class="vr-docs-grid">${docs.lista.map((d) => {
+            const [ic, cls] = icono(d);
+            const nombre = d.nombre_archivo || d.nombre || 'Documento';
+            return `<button type="button" class="vr-doc" data-doc-url="${escD(d.url_archivo || '')}" data-doc-ruta="${escD(d.storage_path || '')}" title="${escD(nombre)}">
+                <span class="material-symbols-rounded vr-doc-${cls}">${ic}</span><span class="vr-doc-nombre">${escD(nombre)}</span></button>`;
+          }).join('')}</div>`
+        : '<p class="vr-docs-vacio">Sin documentos</p>';
+    return `
+        <div class="detalle-seccion vr-docs">
+            <h3><span class="material-symbols-rounded">folder</span> Documentos (${docs.total}) ${verTodos}</h3>
+            ${cuerpo}
+        </div>`;
+}
+
+// storage_firmado.js no está en polizas.html: se carga la primera vez que se abre un documento
+function cargarStorageFirmado() {
+    if (window.storageFirmado) return Promise.resolve(window.storageFirmado);
+    if (!cargarStorageFirmado.promesa) {
+        cargarStorageFirmado.promesa = new Promise((ok, falla) => {
+            const sc = document.createElement('script');
+            sc.src = '../js/storage_firmado.js';
+            sc.onload = () => (window.storageFirmado ? ok(window.storageFirmado) : falla(new Error('storage_firmado no disponible')));
+            sc.onerror = () => { cargarStorageFirmado.promesa = null; falla(new Error('No se pudo cargar storage_firmado.js')); };
+            document.head.appendChild(sc);
+        });
+    }
+    return cargarStorageFirmado.promesa;
+}
+
+document.addEventListener('click', async (e) => {
+    const b = e.target.closest?.('#modalContenido .vr-doc');
+    if (!b) return;
+    const url = b.dataset.docUrl || b.dataset.docRuta;
+    if (!url) return;
+    const w = window.open('', '_blank');   // se abre ya para no perder el gesto del usuario
+    try {
+        const sf = await cargarStorageFirmado();
+        const firmada = await sf.urlFirmada(url);
+        if (w) { try { w.opener = null; } catch (_) {} w.location.href = firmada; } else window.open(firmada, '_blank');
+    } catch (err) {
+        if (w) w.close();
+        alert('No se pudo abrir el documento');
+    }
+});
+
+(function estilosDocumentosVistaRapida() {
+    const css = document.createElement('style');
+    css.textContent = `
+        .vr-docs h3 { display:flex; align-items:center; gap:8px; }
+        .vr-docs-todos { margin-left:auto; font-size:.85rem; font-weight:600; color:#6366f1; text-decoration:none; }
+        .vr-docs-todos:hover { text-decoration:underline; }
+        .vr-docs-grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(150px, 1fr)); gap:10px; }
+        .vr-doc { display:flex; flex-direction:column; align-items:center; gap:6px; padding:14px 10px; min-width:0;
+            border:1px solid #e2e8f0; border-radius:12px; background:transparent; color:inherit; font:inherit; font-size:.85rem; cursor:pointer; }
+        .vr-doc:hover { border-color:#6366f1; background:rgba(99,102,241,.06); }
+        .vr-doc .material-symbols-rounded { font-size:26px; color:#64748b; }
+        .vr-doc .vr-doc-pdf { color:#dc2626; }
+        .vr-doc .vr-doc-img { color:#6366f1; }
+        .vr-doc .vr-doc-audio { color:#0f766e; }
+        .vr-doc-nombre { max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+        .vr-docs-vacio { color:#94a3b8; font-size:.9rem; margin:0; }
+        [data-theme="dark"] .vr-doc { border-color:#2e2e3e; }
+        [data-theme="dark"] .vr-doc:hover { border-color:#818cf8; background:rgba(129,140,248,.08); }`;
+    document.head.appendChild(css);
+})();
+
 async function abrirDetalles(polizaId) {
     try {
         // Buscar póliza en datos locales
@@ -1702,7 +1800,7 @@ async function abrirDetalles(polizaId) {
         }
 
         // La lista ya no trae dirección ni notas de seguimiento: se piden aquí, por id
-        await cargarDetallePoliza(poliza);
+        const [, documentosCliente] = await Promise.all([cargarDetallePoliza(poliza), cargarDocumentosVistaRapida(poliza)]);
 
 
         
@@ -1933,6 +2031,7 @@ async function abrirDetalles(polizaId) {
                         ` : ''}
                     </div>
                 </div>
+                ${htmlDocumentosVistaRapida(documentosCliente, cliente.id || poliza.cliente_id)}
             </div>
             
             <div class="modal-footer">

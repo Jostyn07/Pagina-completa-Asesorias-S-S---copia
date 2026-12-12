@@ -1,3 +1,11 @@
+/* ============================================================================
+ * Ruta en el repo: js/psm_polizas.js
+ * PSM Maxguard: listado de pólizas (pages/psm_polizas.html).
+ * Lee v_psm_polizas_listado (RLS de las tablas base) con paginación en el
+ * servidor, filtros F8, tarjetas resumen, exportación a Excel y acciones
+ * (cambiar estado, archivar, eliminar) según los permisos.
+ * Requiere (antes): psm_comun.js, psm_archivos.js y psm_vista_rapida.js.
+ * ==========================================================================*/
 (function () {
   'use strict';
 
@@ -835,7 +843,7 @@
   async function iniciar() {
     try { await PSM.exigirAcceso(); } catch (e) { return; }
 
-    if (PSM.puede('psm_crear')) { $('psmNueva').hidden = false; $('psmCrear').hidden = false; }
+    if (PSM.puede('psm_crear')) $('psmCrear').hidden = false;
     if (PSM.puede('psm_exportar')) $('psmExportar').hidden = false;
     if (PSM.puede('psm_ver_salud')) $('psmFSaludEtiqueta').hidden = false;
 

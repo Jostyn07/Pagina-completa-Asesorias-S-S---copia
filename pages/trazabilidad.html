@@ -18,6 +18,7 @@
     <link rel="stylesheet" href="../css/campana.css">
         <link rel="stylesheet" href="../css/banner.css">
     <link rel="stylesheet" href="../css/trazabilidad.css">
+    <link rel="stylesheet" href="../css/modulos.css">
 
 
     <!-- For Modern Browsers (SVG) -->
@@ -144,6 +145,7 @@
                 <h1>Trazabilidad</h1>
             </div>
             <div class="tz-filtros">
+                <div id="tzModulo" hidden></div>
                 <select id="tzAnio"></select>
                 <select id="tzDimension">
                     <option value="total">Toda la cartera</option>
@@ -184,10 +186,10 @@
                 </div>
             </div>
             <div id="tzVentasResumen" class="tz-kpis tz-kpis-ventas"></div>
-            <div class="tz-grafica"><canvas id="tzVentas"></canvas></div>
+            <div class="tz-grafica" id="tzVentasGrafica"><canvas id="tzVentas"></canvas></div>
         </section>
 
-        <section class="tz-card">
+        <section class="tz-card" id="tzSecCohortes">
             <div class="tz-card-head"><h2>Cohortes</h2><span class="tz-sub">Pólizas por mes de ingreso y mes de cancelación</span></div>
             <div id="tzCohortes" class="tz-tabla-wrap"></div>
         </section>
@@ -200,6 +202,7 @@
             <label class="tz-campo"><span>Operador</span><select id="tzMetaOperador"><option value="">General</option></select></label>
             <label class="tz-campo"><span>Nuevas</span><input type="number" id="tzMetaNuevas" min="0"></label>
             <label class="tz-campo"><span>Renovadas</span><input type="number" id="tzMetaRenovadas" min="0"></label>
+            <label class="tz-campo" id="tzMetaPsmCampo" hidden><span>Registros PSM</span><input type="number" id="tzMetaPsm" min="0"></label>
             <div class="tz-modal-pie"><button type="button" class="tz-btn tz-btn-prim" id="tzMetaGuardar">Guardar</button></div>
         </div>
     </div>
@@ -217,6 +220,7 @@
    <script src="../js/campana_acciones.js"></script>
     <script src="../js/banners.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+    <script src="../js/modulos.js"></script>
     <script src="../js/trazabilidad.js"></script>
     <script src="../js/actividad.js"></script>
     <script src="../js/ia_contexto.js"></script>

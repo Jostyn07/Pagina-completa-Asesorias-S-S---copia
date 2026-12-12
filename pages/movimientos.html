@@ -14,6 +14,7 @@
     <link rel="stylesheet" href="../css/recordatorios.css">
     <link rel="stylesheet" href="../css/ia.css">
     <link rel="stylesheet" href="../css/movimientos.css">
+    <link rel="stylesheet" href="../css/modulos.css">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
     <link rel="stylesheet" href="../css/fab.css">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/notyf@3/notyf.min.css">
@@ -164,6 +165,7 @@
                 <button class="mov-tab active" data-periodo="mes" onclick="cambiarPeriodo('mes', this)">Este mes</button>
                 <button class="mov-tab" data-periodo="anio" onclick="cambiarPeriodo('anio', this)">Este año</button>
                 <button class="mov-tab" data-periodo="custom" onclick="cambiarPeriodo('custom', this)">Personalizado</button>
+                <div id="movModulo" class="mov-modulo" hidden></div>
             </div>
         </div>
 
@@ -211,6 +213,14 @@
                             <label class="mov-chk-item"><input type="checkbox" value="Cambio de vida"> Cambio de vida</label>
                             <label class="mov-chk-item"><input type="checkbox" value="Editado"> Editado</label>
                             <label class="mov-chk-item"><input type="checkbox" value="Seguimiento"> Seguimiento</label>
+                            <div class="mov-solo-psm mov-chk-grupo" hidden>PSM Maxguard</div>
+                            <label class="mov-chk-item mov-solo-psm" hidden><input type="checkbox" value="Registro PSM"> Registro PSM</label>
+                            <label class="mov-chk-item mov-solo-psm" hidden><input type="checkbox" value="Modificación PSM"> Modificación PSM</label>
+                            <label class="mov-chk-item mov-solo-psm" hidden><input type="checkbox" value="Cambio de estado PSM"> Cambio de estado PSM</label>
+                            <label class="mov-chk-item mov-solo-psm" hidden><input type="checkbox" value="Cambio de plan PSM"> Cambio de plan PSM</label>
+                            <label class="mov-chk-item mov-solo-psm" hidden><input type="checkbox" value="Seguimiento PSM"> Seguimiento PSM</label>
+                            <label class="mov-chk-item mov-solo-psm" hidden><input type="checkbox" value="Cancelación PSM"> Cancelación PSM</label>
+                            <label class="mov-chk-item mov-solo-psm" hidden><input type="checkbox" value="Recuperación PSM"> Recuperación PSM</label>
                         </div>
                         <div class="mov-dropdown-actions">
                             <button onclick="limpiarFiltroMultiple('tipo')">Limpiar</button>
@@ -272,6 +282,20 @@
                     <div class="mov-card-label">Modificaciones</div>
                 </div>
             </div>
+            <div class="mov-card mov-card-psm mov-solo-psm" hidden>
+                <span class="mov-card-icon material-symbols-rounded">verified_user</span>
+                <div>
+                    <div class="mov-card-num" id="cardPsm">0</div>
+                    <div class="mov-card-label">PSM Maxguard</div>
+                </div>
+            </div>
+            <div class="mov-card mov-card-psm mov-solo-psm" hidden>
+                <span class="mov-card-icon material-symbols-rounded">add_circle</span>
+                <div>
+                    <div class="mov-card-num" id="cardPsmRegistros">0</div>
+                    <div class="mov-card-label">Registros PSM</div>
+                </div>
+            </div>
           </div>
 
           <!-- Ranking operadores -->
@@ -293,10 +317,11 @@
                         <thead>
                             <tr>
                                 <th>Fecha</th>
+                                <th class="mov-solo-psm" hidden>Módulo</th>
                                 <th>Operador</th>
                                 <th>Cliente</th>
                                 <th>Teléfono</th>
-                                <th>Compañia</th>
+                                <th id="thCompania">Compañia</th>
                                 <th>Agente3.5</th>
                                 <th>Tipo</th>
                                 <th>Detalle</th>
@@ -332,6 +357,7 @@
     <script src="../js/campana_notificaciones.js"></script>
    <script src="../js/campana_acciones.js"></script>
         <script src="../js/banners.js"></script>
+        <script src="../js/modulos.js"></script>
         <script src="../js/movimientos.js"></script>
         <script src="../js/recordatorios.js"></script>
         <script src="../js/notificaciones_push.js"></script>

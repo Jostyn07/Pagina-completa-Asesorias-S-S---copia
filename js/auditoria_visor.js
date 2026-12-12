@@ -1,11 +1,3 @@
-// ============================================================================
-// Ruta en el repo: js/auditoria_visor.js
-// FASE 4 — Visor de auditoría (pages/auditoria.html)
-// Lee auditoria_eventos; la base de datos solo deja leer a quien tenga
-// ver_logs_auditoria (RLS de la fase 1). Paginado en el servidor.
-// Cada consulta queda registrada como 'auditoria.consulta'.
-// ============================================================================
-
 (function () {
   const POR_PAGINA = 50;
   let pagina = 0;
@@ -27,6 +19,10 @@
     if (NOMBRES[a]) return NOMBRES[a];
     const [tabla, op] = String(a).split('.');
     const verbo = { crear: 'Creó', editar: 'Editó', eliminar: 'Eliminó', insert: 'Creó', update: 'Editó', delete: 'Eliminó' }[op];
+    const PSM_TABLAS = { psm_clientes: 'cliente PSM', psm_polizas: 'póliza PSM', psm_dependientes: 'dependiente PSM',
+      psm_salud_respuestas: 'salud PSM', psm_seguimientos: 'seguimiento PSM', psm_metodos_pago: 'método de pago PSM',
+      psm_pagos_mensuales: 'pago PSM', psm_documentos: 'documento PSM', psm_notas: 'nota PSM' };
+    if (verbo && PSM_TABLAS[tabla]) return `${verbo} ${PSM_TABLAS[tabla]}`;
     return verbo ? `${verbo} en ${tabla}` : a;
   }
 
@@ -110,9 +106,13 @@
   function filtros() {
     return {
       desde: $('audDesde').value, hasta: $('audHasta').value, accion: $('audAccion').value.trim(),
-      usuario: $('audUsuario').value, cliente: $('audCliente').value.trim(), poliza: $('audPoliza').value.trim(),
+      usuario: $('audUsuario').value, modulo: selModulo ? selModulo.valor() : '', cliente: $('audCliente').value.trim(), poliza: $('audPoliza').value.trim(),
     };
   }
+
+  let selModulo = null;
+  const esPsm = (e) => /^psm/.test(e.recurso || '') || /^psm\./.test(e.accion || '');
+  const COLS = () => (selModulo && Modulos.puedePsm() ? 7 : 6);
 
   async function cargarUsuarios() {
     const { data } = await sb().from('usuarios').select('id, nombre').order('nombre');
@@ -124,7 +124,7 @@
   async function cargar(registrar) {
     const f = filtros();
     const cuerpo = $('audCuerpo');
-    cuerpo.innerHTML = '<tr><td colspan="6" class="aud-vacio">Cargando…</td></tr>';
+    cuerpo.innerHTML = '<tr><td colspan="${COLS()}" class="aud-vacio">Cargando…</td></tr>';
 
     let q = sb().from('auditoria_eventos')
       .select('id, created_at, usuario_id, usuario_nombre, accion, recurso, recurso_id, cliente_id, poliza_id, ruta, metodo, detalle', { count: 'exact' })
@@ -135,11 +135,18 @@
     if (f.accion) q = q.ilike('accion', `%${f.accion}%`);
     if (f.usuario) q = q.eq('usuario_id', f.usuario);
     if (f.cliente) q = q.eq('cliente_id', f.cliente);
-    if (f.poliza) q = q.eq('poliza_id', f.poliza);
+    if (f.poliza) {
+      if (/^PSM-/i.test(f.poliza)) {
+        const { data: pp } = await sb().from('psm_polizas').select('id').eq('numero', f.poliza.toUpperCase()).maybeSingle();
+        q = q.eq('poliza_id', pp?.id || '00000000-0000-0000-0000-000000000000');
+      } else q = q.eq('poliza_id', f.poliza);
+    }
+    if (f.modulo === 'psm') q = q.or('recurso.like.psm*,accion.like.psm.*');
+    else if (f.modulo === 'polizas' && Modulos.puedePsm()) q = q.or('recurso.is.null,recurso.not.like.psm*').not('accion', 'like', 'psm.%');
 
     const { data, error, count } = await q;
     if (error) {
-      cuerpo.innerHTML = `<tr><td colspan="6" class="aud-vacio">No se pudo cargar: ${esc(error.message)}</td></tr>`;
+      cuerpo.innerHTML = `<tr><td colspan="${COLS()}" class="aud-vacio">No se pudo cargar: ${esc(error.message)}</td></tr>`;
       return;
     }
     total = count || 0;
@@ -148,10 +155,22 @@
     $('audAnterior').disabled = pagina === 0;
     $('audSiguiente').disabled = (pagina + 1) * POR_PAGINA >= total;
 
-    if (!data?.length) { cuerpo.innerHTML = '<tr><td colspan="6" class="aud-vacio">No hay eventos con estos filtros.</td></tr>'; return; }
+    if (!data?.length) { cuerpo.innerHTML = '<tr><td colspan="${COLS()}" class="aud-vacio">No hay eventos con estos filtros.</td></tr>'; return; }
 
     // Datos de las pólizas y clientes de esta página (número de póliza y nombre del cliente)
-    const polizaIds = [...new Set(data.map((e) => e.poliza_id).filter(Boolean))];
+    const polizaIds = [...new Set(data.filter((e) => !esPsm(e)).map((e) => e.poliza_id).filter(Boolean))];
+    // Pólizas y clientes PSM (tablas propias del módulo)
+    const psmPol = {}, psmCli = {};
+    const psmPolIds = [...new Set(data.filter(esPsm).map((e) => e.poliza_id).filter(Boolean))];
+    if (psmPolIds.length) {
+      const { data: ps } = await sb().from('psm_polizas').select('id, numero, cliente_id, psm_clientes(nombres, apellidos)').in('id', psmPolIds);
+      (ps || []).forEach((p) => { psmPol[p.id] = p; });
+    }
+    const psmCliIds = [...new Set(data.filter((e) => esPsm(e) && e.cliente_id && !e.poliza_id).map((e) => e.cliente_id))];
+    if (psmCliIds.length) {
+      const { data: cs } = await sb().from('psm_clientes').select('id, nombres, apellidos').in('id', psmCliIds);
+      (cs || []).forEach((c) => { psmCli[c.id] = c; });
+    }
     const polizas = {};
     if (polizaIds.length) {
       const { data: ps } = await sb().from('polizas')
@@ -159,7 +178,7 @@
         .in('id', polizaIds);
       (ps || []).forEach((p) => { polizas[p.id] = p; });
     }
-    const clienteIds = [...new Set(data.map((e) => e.cliente_id).filter((id) => id && !Object.values(polizas).some((p) => p.cliente_id === id)))];
+    const clienteIds = [...new Set(data.filter((e) => !esPsm(e)).map((e) => e.cliente_id).filter((id) => id && !Object.values(polizas).some((p) => p.cliente_id === id)))];
     const clientes = {};
     if (clienteIds.length) {
       const { data: cs } = await sb().from('clientes').select('id, nombres, apellidos').in('id', clienteIds);
@@ -167,7 +186,28 @@
     }
     const nombreCli = (c) => c ? `${c.nombres || ''} ${c.apellidos || ''}`.trim() : '';
 
+    const conModulo = COLS() === 7;
     cuerpo.innerHTML = data.map((e) => {
+      const psm = esPsm(e);
+      const celdaMod = conModulo ? `<td>${Modulos.insignia(psm ? 'psm' : 'polizas')}</td>` : '';
+      const claseFila = conModulo ? ` class="mod-fila-${psm ? 'psm' : 'polizas'}"` : '';
+      if (psm) {
+        const pp = e.poliza_id ? psmPol[e.poliza_id] : null;
+        const nom = nombreCli(pp?.psm_clientes) || nombreCli(psmCli[e.cliente_id]);
+        const ref = pp
+          ? `<a href="./psm_poliza.html?id=${encodeURIComponent(pp.id)}" target="_blank">${esc(pp.numero)}</a>`
+          : (e.poliza_id ? '<span>póliza PSM (sin acceso o eliminada)</span>' : '');
+        const idsPsm = [ref, nom ? esc(nom) : ''].filter(Boolean).join(' · ');
+        const detPsm = e.detalle && Object.keys(e.detalle).length ? htmlDetalle(e.detalle) : '';
+        return `<tr${claseFila}>
+        <td class="aud-fecha">${new Date(e.created_at).toLocaleString('es-CO', { dateStyle: 'short', timeStyle: 'medium' })}</td>
+        <td>${esc(e.usuario_nombre || usuarios[e.usuario_id] || 'Sistema')}</td>${celdaMod}
+        <td><span class="aud-chip m-${esc(e.metodo)}">${esc(nombreAccion(e.accion))}</span><small>${esc(e.accion)}</small></td>
+        <td>${esc(e.ruta || '')}</td>
+        <td>${esc(e.recurso || '')} ${idsPsm ? '<small>' + idsPsm + '</small>' : ''}</td>
+        <td>${detPsm}</td>
+      </tr>`;
+      }
       const det = e.detalle && Object.keys(e.detalle).length ? JSON.stringify(e.detalle) : '';
       const pol = e.poliza_id ? polizas[e.poliza_id] : null;
       const cliId = e.cliente_id || pol?.cliente_id;
@@ -178,9 +218,9 @@
         e.poliza_id ? (pol ? enlace(pol.numero_poliza || 'Póliza') : `<span title="${esc(e.poliza_id)}">póliza (sin acceso o eliminada)</span>`) : '',
         cliNombre ? enlace(cliNombre) : (e.cliente_id && !pol ? enlace('cliente') : ''),
       ].filter(Boolean).join(' · ');
-      return `<tr>
+      return `<tr${claseFila}>
         <td class="aud-fecha">${new Date(e.created_at).toLocaleString('es-CO', { dateStyle: 'short', timeStyle: 'medium' })}</td>
-        <td>${esc(e.usuario_nombre || usuarios[e.usuario_id] || 'Sistema')}</td>
+        <td>${esc(e.usuario_nombre || usuarios[e.usuario_id] || 'Sistema')}</td>${celdaMod}
         <td><span class="aud-chip m-${esc(e.metodo)}">${esc(nombreAccion(e.accion))}</span><small>${esc(e.accion)}</small></td>
         <td>${esc(e.ruta || '')}</td>
         <td>${esc(e.recurso || '')} ${ids ? '<small>' + ids + '</small>' : ''}</td>
@@ -210,9 +250,18 @@
     $('audHasta').value = iso(hoy);
 
     await cargarUsuarios();
+    if (window.Modulos && typeof cargarRolUsuario === 'function' && !Modulos.puedePsm()) {
+      try { await cargarRolUsuario(); } catch (_) { /* sin rol: se ve solo Pólizas */ }
+    }
+    if (window.Modulos && Modulos.puedePsm()) {
+      $('audModuloCampo').hidden = false;
+      $('audThModulo').hidden = false;
+      selModulo = { valor: () => $('audModulo').value };
+      $('audModulo').addEventListener('change', () => { pagina = 0; cargar(true); });
+    }
     $('audBuscar').addEventListener('click', () => { pagina = 0; cargar(true); });
     $('audLimpiar').addEventListener('click', () => {
-      ['audAccion', 'audUsuario', 'audCliente', 'audPoliza'].forEach((id) => { $(id).value = ''; });
+      ['audAccion', 'audUsuario', 'audCliente', 'audPoliza', 'audModulo'].forEach((id) => { $(id).value = ''; });
       $('audDesde').value = iso(hace7); $('audHasta').value = iso(hoy);
       pagina = 0; cargar(true);
     });

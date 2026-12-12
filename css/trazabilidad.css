@@ -55,3 +55,16 @@ body { margin: 0; font-family: 'Segoe UI', system-ui, sans-serif; background: va
 [data-theme="dark"] .tz-filtros select, [data-theme="dark"] .tz-filtros input, [data-theme="dark"] .tz-card-head select,
 [data-theme="dark"] .tz-acciones input, [data-theme="dark"] .tz-campo input, [data-theme="dark"] .tz-campo select,
 [data-theme="dark"] .tz-btn:not(.tz-btn-prim) { background: #12121a; border-color: #2e2e3e; color: #e2e8f0; }
+/* ---- PSM Maxguard: módulos */
+.tz-filtros select[hidden], .tz-grafica[hidden], .tz-card[hidden], .tz-campo[hidden] { display: none; }
+.tz-kpis:has(.tz-kpi-doble) { grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); }
+.tz-kpi-par { display: flex; gap: 22px; margin: 8px 0 4px; }
+.tz-kpi-par .tz-kpi-v { margin: 6px 0 0; }
+.tz-kpi-doble .tz-kpi-d { text-align: right; }
+.tz-avances { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 24px; grid-column: 1 / -1; }
+.tz-avance-fila { display: flex; justify-content: space-between; gap: 10px; margin: 10px 0 8px; font-size: .9rem; }
+.tz-avance-barra { height: 10px; border-radius: 999px; background: #eef2f7; overflow: hidden; }
+.tz-avance-barra span { display: block; height: 100%; border-radius: 999px; background: #6366f1; transition: width .4s; }
+.tz-avance-psm .tz-avance-barra span { background: #0f766e; }
+[data-theme="dark"] .tz-avance-barra { background: #2e2e3e; }
+[data-theme="dark"] .tz-avance-psm .tz-avance-barra span { background: #14b8a6; }
