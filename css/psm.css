@@ -1062,3 +1062,10 @@ span.psm-factor { cursor: default; }
 .psm-paso-fijo .psm-paso-cabecera { cursor: default; }
 .psm-paso-fijo .psm-paso-flecha { display: none; }
 .psm-venta-titulo .psm-ficha-escudo { width: 36px; height: 36px; font-size: 20px; }
+
+/* Venta: pestaña Documentos */
+.psm-venta-docs { display: flex; flex-direction: column; gap: 10px; margin-top: 12px; }
+.psm-venta-docs:empty { display: none; }
+.psm-resultado-cargas { margin-top: 14px; }
+.psm-deshabilitado { opacity: .55; pointer-events: none; }
+.psm-pestanas button[hidden] { display: none; }

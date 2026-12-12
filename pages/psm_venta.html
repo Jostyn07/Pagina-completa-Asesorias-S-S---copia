@@ -212,6 +212,7 @@
                     <button type="button" role="tab" data-tab="general" class="activo" aria-selected="true"><span class="material-symbols-rounded">person</span>Información general<span class="psm-tab-estado" data-tab-estado="general"></span></button>
                     <button type="button" role="tab" data-tab="dependientes" aria-selected="false"><span class="material-symbols-rounded">family_restroom</span>Dependientes<span class="psm-tab-estado" data-tab-estado="dependientes"></span></button>
                     <button type="button" role="tab" data-tab="pago" aria-selected="false"><span class="material-symbols-rounded">credit_card</span>Método de pago<span class="psm-tab-estado" data-tab-estado="pago"></span></button>
+                    <button type="button" role="tab" data-tab="documentos" aria-selected="false" hidden><span class="material-symbols-rounded">folder_open</span>Documentos<span class="psm-tab-estado" data-tab-estado="documentos"></span></button>
                     <button type="button" role="tab" data-tab="nota" aria-selected="false"><span class="material-symbols-rounded">sticky_note_2</span>Nota inicial<span class="psm-tab-estado" data-tab-estado="nota"></span></button>
                 </nav>
 
@@ -624,6 +625,16 @@
                         </div>
                     </section>
                     </div>
+
+                    <!-- ============================== Documentos (psm_venta_documentos.js) -->
+                    <div class="psm-panel-ficha" data-panel="documentos" role="tabpanel" hidden>
+                        <label class="psm-soltar" id="vSoltar" tabindex="0">
+                            <input type="file" id="vArchivo" multiple hidden>
+                            <span class="material-symbols-rounded">cloud_upload</span>
+                            <span><strong>Arrastra archivos aquí</strong> o haz clic para seleccionar · también puedes pegar con Ctrl + V</span>
+                        </label>
+                        <div class="psm-venta-docs" id="vDocsLista"></div>
+                    </div>
                 </form>
             </main>
         </div>
@@ -688,6 +699,8 @@
     <script src="../js/selector_nacionalidad.js"></script>
     <script src="../js/autocompletado_direccion.js"></script>
     <script src="../js/psm_comun.js"></script>
+    <script src="../js/psm_archivos.js"></script>
     <script src="../js/psm_venta.js"></script>
+    <script src="../js/psm_venta_documentos.js"></script>
 </body>
 </html>

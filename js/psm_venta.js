@@ -652,6 +652,11 @@
       PSM.error(lista.length === 1 ? 'Falta 1 campo por completar' : `Faltan ${lista.length} campos por completar`);
       return;
     }
+    if (PSM.ventaDocs?.validar()) {
+      cambiarTab('documentos');
+      PSM.error('Falta el nombre de un documento');
+      return;
+    }
     payloadListo = construirPayload();
     pintarRevision(payloadListo);
     abrirModal('psmModalRevision');
@@ -666,10 +671,12 @@
     const original = btn.innerHTML;
     btn.innerHTML = '<span class="material-symbols-rounded psm-girando">progress_activity</span>Registrando...';
     try {
+      const clavesDeps = tarjetasDependientes().map((t) => t.dataset.clave);
       const r = await PSM.rpc('psm_registrar_venta', { p: payloadListo });
       sucio = false;
       cerrarModal('psmModalRevision');
       mostrarResultado(r || {});
+      await subirDocumentos(r || {}, clavesDeps);
     } catch (err) {
       PSM.error(err);
       $('psmGuardarVenta').disabled = false;
@@ -677,6 +684,23 @@
       enviando = false;
       btn.disabled = false;
       btn.innerHTML = original;
+    }
+  }
+
+  // Documentos elegidos en la pestaña "Documentos": se suben con la póliza ya creada
+  async function subirDocumentos(r, clavesDeps) {
+    if (!PSM.ventaDocs || !PSM.ventaDocs.cantidad() || !r.poliza_id) return;
+    const acciones = [$('psmOtraVenta'), $('psmVerPoliza')];
+    acciones.forEach((b) => b.classList.add('psm-deshabilitado'));
+    $('psmResultadoCuerpo').insertAdjacentHTML('beforeend', '<div class="psm-cargas psm-resultado-cargas" id="psmResultadoCargas"></div>');
+    try {
+      const { ok, fallos } = await PSM.ventaDocs.subirTras(r, payloadListo.dependientes, clavesDeps, $('psmResultadoCargas'));
+      if (ok) PSM.aviso(ok === 1 ? 'Documento subido' : `${ok} documentos subidos`);
+      if (fallos) PSM.error(fallos === 1 ? 'Un documento no se pudo subir; súbelo desde la póliza' : `${fallos} documentos no se pudieron subir; súbelos desde la póliza`);
+    } catch (e) {
+      PSM.error(e);
+    } finally {
+      acciones.forEach((b) => b.classList.remove('psm-deshabilitado'));
     }
   }
 
@@ -737,7 +761,7 @@
         return;
       }
 
-      const quitar = ev.target.closest('[data-quitar]');
+      const quitar = ev.target.closest('.psm-dependiente [data-quitar]');
       if (quitar) { quitarDependiente(quitar.closest('.psm-dependiente')); }
     });
 
@@ -793,7 +817,8 @@
 
     $('psmGuardarVenta').addEventListener('click', guardar);
     $('psmConfirmarVenta').addEventListener('click', confirmar);
-    $('psmOtraVenta').addEventListener('click', () => { window.location.href = './psm_venta.html'; });
+    $('psmOtraVenta').addEventListener('click', () => { if (!PSM.ventaDocs?.subiendo()) window.location.href = './psm_venta.html'; });
+    $('psmVerPoliza').addEventListener('click', (ev) => { if (PSM.ventaDocs?.subiendo()) ev.preventDefault(); });
 
     document.querySelectorAll('.psm-modal').forEach((m) => {
       m.addEventListener('click', (ev) => {
@@ -829,6 +854,7 @@
     $('vFechaFin').value = finSugerido(inicio);
 
     enlazar();
+    PSM.ventaDocs?.iniciar();
     mostrarPago();
     try {
       await Promise.all([cargarPlanes(), cargarPreguntas(), cargarVendedores(), prepararPortales()]);
