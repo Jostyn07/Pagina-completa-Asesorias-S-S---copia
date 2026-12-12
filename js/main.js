@@ -193,7 +193,11 @@ async function verificarAutenticacion() {
         'para-revisar.html',
         'cliente.html',
         'control_calidad.html',
-        'historial_evaluacion.html'
+        'historial_evaluacion.html',
+        'psm.html',
+        'psm_polizas.html',
+        'psm_poliza.html',
+        'psm_venta.html'
     ];
     
     const paginaActual = window.location.pathname.split('/').pop();
@@ -598,11 +602,105 @@ async function inicializarMenuAdmin() {
         if (menuAgente35) menuAgente35.style.display = 'none';
     }
 
+    inicializarMenuPsm();
+
     if (typeof verificarNotificacionesCalidad === 'function') {
         try { await verificarNotificacionesCalidad(); } catch (e) { dbg.warn('[calidad] notificaciones:', e); }
     }
 }
 document.addEventListener('DOMContentLoaded', inicializarMenuAdmin);
+
+// ============================================
+// MENÚ PSM MAXGUARD (debajo de Pólizas, con el subítem Pólizas)
+// Solo se muestra con el permiso psm_ver.
+// ============================================
+const PSM_PAGINAS = ['psm.html', 'psm_polizas.html', 'psm_poliza.html', 'psm_venta.html'];
+
+function inyectarEstilosMenuPsm() {
+    if (document.getElementById('psmMenuEstilos')) return;
+    const st = document.createElement('style');
+    st.id = 'psmMenuEstilos';
+    st.textContent = `
+        .menu-item.psm-menu.active { background: #0f766e; color: #fff; }
+        .menu-item.psm-menu.active:hover { background: #0b5f58; }
+        .menu-item.psm-menu.abierto:not(.active) { color: #0f766e; }
+        .psm-menu-texto { display: flex; align-items: center; justify-content: space-between; flex: 1; gap: 8px; }
+        .menu-item .psm-menu-flecha { font-size: 20px; border-radius: 6px; transition: transform .2s; }
+        .menu-item .psm-menu-flecha:hover { background: rgba(15, 118, 110, .14); }
+        .menu-item.psm-menu.abierto .psm-menu-flecha { transform: rotate(180deg); }
+        .psm-submenu { display: none; margin: -2px 0 6px 26px; padding-left: 14px; border-left: 2px solid #99f6e4; }
+        .psm-submenu.abierto { display: block; }
+        .psm-subitem { display: flex; align-items: center; gap: 10px; padding: 9px 12px; margin-bottom: 2px;
+                       border-radius: 8px; color: #374151; text-decoration: none; font-size: .9rem; font-weight: 500; }
+        .psm-subitem .material-symbols-rounded { font-size: 20px; }
+        .psm-subitem:hover { background: #f0fdfa; color: #0f766e; }
+        .psm-subitem.active { background: #ccfbf1; color: #0f766e; font-weight: 600; }
+        .sidebar-unified.collapsed .psm-submenu { display: none !important; }
+        .sidebar-unified.collapsed .psm-menu-flecha { display: none; }
+        [data-theme="dark"] .menu-item.psm-menu.abierto:not(.active) { color: #2dd4bf; }
+        [data-theme="dark"] .psm-submenu { border-left-color: #134e4a; }
+        [data-theme="dark"] .psm-subitem { color: #e2e4e9; }
+        [data-theme="dark"] .psm-subitem:hover { background: #10262a; color: #2dd4bf; }
+        [data-theme="dark"] .psm-subitem.active { background: #134e4a; color: #ccfbf1; }
+    `;
+    document.head.appendChild(st);
+}
+
+function inicializarMenuPsm() {
+    const nav = document.querySelector('.sidebar-nav');
+    if (!nav) return;
+    const existente = document.getElementById('menuPsm');
+
+    if (typeof tienePermiso !== 'function' || !tienePermiso('psm_ver')) {
+        if (existente) existente.remove();
+        const subViejo = document.getElementById('menuPsmSub');
+        if (subViejo) subViejo.remove();
+        return;
+    }
+    if (existente) return;
+
+    inyectarEstilosMenuPsm();
+    const pagina = window.location.pathname.split('/').pop();
+    const enPsm = PSM_PAGINAS.includes(pagina);
+    const abierto = enPsm || localStorage.getItem('psm_menu_abierto') === '1';
+
+    const a = document.createElement('a');
+    a.href = './psm.html';
+    a.id = 'menuPsm';
+    a.className = 'menu-item psm-menu' + (pagina === 'psm.html' ? ' active' : '') + (abierto ? ' abierto' : '');
+    a.innerHTML = '<span class="material-symbols-rounded">verified_user</span>'
+        + '<span class="psm-menu-texto">PSM Maxguard'
+        + '<span class="material-symbols-rounded psm-menu-flecha" role="button" aria-label="Mostrar u ocultar opciones de PSM Maxguard">expand_more</span>'
+        + '</span>';
+
+    const sub = document.createElement('div');
+    sub.id = 'menuPsmSub';
+    sub.className = 'psm-submenu' + (abierto ? ' abierto' : '');
+    sub.innerHTML = '<a href="./psm_polizas.html" class="psm-subitem' + (enPsm && pagina !== 'psm.html' ? ' active' : '') + '">'
+        + '<span class="material-symbols-rounded">description</span><span>Pólizas</span></a>';
+
+    // La flecha abre o cierra el subítem sin navegar
+    a.querySelector('.psm-menu-flecha').addEventListener('click', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        const abrir = !sub.classList.contains('abierto');
+        sub.classList.toggle('abierto', abrir);
+        a.classList.toggle('abierto', abrir);
+        localStorage.setItem('psm_menu_abierto', abrir ? '1' : '0');
+    });
+
+    // Debajo de Pólizas (o al final si no está)
+    const polizas = Array.from(nav.children).find((el) =>
+        el.matches('a.menu-item') && /(^|\/)polizas\.html$/.test((el.getAttribute('href') || '').split('?')[0]));
+    if (polizas) polizas.insertAdjacentElement('afterend', a);
+    else nav.appendChild(a);
+    a.insertAdjacentElement('afterend', sub);
+
+    // Si el menú se reordena (orden personalizado), el subítem vuelve a quedar debajo de PSM
+    new MutationObserver(() => {
+        if (a.isConnected && a.nextElementSibling !== sub) a.insertAdjacentElement('afterend', sub);
+    }).observe(nav, { childList: true });
+}
 
 async function cerrarSesion() {
     const confirmacion = confirm('¿Estás seguro de que deseas cerrar sesión?');
