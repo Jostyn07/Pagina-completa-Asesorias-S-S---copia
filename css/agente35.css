@@ -106,3 +106,5 @@
 .a35-modulo[hidden] { display: none !important; }
 .a35-cliente.a35-cliente-psm { color: #0f766e; }
 [data-theme="dark"] .a35-cliente.a35-cliente-psm { color: #2dd4bf; }
+.a35-cliente.a35-cliente-cig { color: #0369a1; }
+[data-theme="dark"] .a35-cliente.a35-cliente-cig { color: #7dd3fc; }

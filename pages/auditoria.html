@@ -170,16 +170,16 @@
             <div class="aud-filtros" id="audFiltros">
                 <label>Desde<input type="date" id="audDesde"></label>
                 <label>Hasta<input type="date" id="audHasta"></label>
-                <label id="audModuloCampo" hidden>Módulo<select id="audModulo"><option value="">Todos</option><option value="polizas">Pólizas</option><option value="psm">PSM Maxguard</option></select></label>
+                <label id="audModuloCampo" hidden>Módulo<select id="audModulo"><option value="">Todos</option><option value="polizas">Pólizas</option><option value="psm">PSM Maxguard</option><option value="cig">Complementario Cigna</option></select></label>
                 <label>Acción<input type="text" id="audAccion" placeholder="ej. poliza, renovar, cartera" list="audAcciones"></label>
                 <datalist id="audAcciones">
                     <option value="poliza.view"><option value="cliente.view"><option value="poliza.renovar">
                     <option value="cartera."><option value="clientes.editar"><option value="polizas.editar">
-                    <option value="sesion.inicio"><option value="auditoria.consulta"><option value="psm_">
+                    <option value="sesion.inicio"><option value="auditoria.consulta"><option value="psm_"><option value="cig_">
                 </datalist>
                 <label>Usuario<select id="audUsuario"><option value="">Todos</option></select></label>
                 <label>ID cliente<input type="text" id="audCliente" placeholder="uuid del cliente"></label>
-                <label>ID póliza / N.º PSM<input type="text" id="audPoliza" placeholder="uuid o PSM-…"></label>
+                <label>ID póliza / N.º PSM o Cigna<input type="text" id="audPoliza" placeholder="uuid, PSM-… o CIG-…"></label>
                 <div class="aud-acciones">
                     <button class="btn-primary" id="audBuscar" type="button"><span class="material-symbols-rounded">search</span> Buscar</button>
                     <button class="btn-secondary" id="audLimpiar" type="button">Limpiar</button>

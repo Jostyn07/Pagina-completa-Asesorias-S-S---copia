@@ -16,17 +16,25 @@
     ['pagos_pendientes', 'Pagos pendientes', false], ['sin_seguimiento', 'Sin seguimiento +30 días', false],
   ];
 
-  // PSM Maxguard: indicadores calculados por psm_trazabilidad (sql/psm/06_trazabilidad_psm.sql)
+  // PSM Maxguard y Cigna: indicadores calculados por psm_trazabilidad / cig_trazabilidad
+  // (sql/psm/06_trazabilidad_psm.sql y sql/cig/06_integraciones_cig.sql)
   const INDICADORES_PSM = [
     ['polizas', 'Pólizas', true], ['activas', 'Activas', true], ['canceladas', 'Canceladas', false], ['aplicantes', 'Aplicantes', true],
   ];
   const COLOR_POL = '#6366f1', COLOR_PSM = '#0f766e';
+  const MODS = {
+    psm: { rpc: 'psm_trazabilidad', color: COLOR_PSM, corto: 'PSM', unidad: 'Pólizas PSM', meta: 'psm_nuevas', primer: 'Pólizas' },
+    cig: { rpc: 'cig_trazabilidad', color: '#0284c7', corto: 'Cigna', unidad: 'Aplicaciones Cigna', meta: 'cig_nuevas', primer: 'Aplicaciones' },
+  };
+  const esModulo = (m) => !!MODS[m];
+  // Módulos extra que se muestran: el elegido, o todos los que el usuario ve en "Todos"
+  const extrasActivos = () => (esModulo(modulo()) ? [modulo()] : (window.Modulos ? Modulos.extras() : []));
   let selModulo = { valor: () => 'polizas' };
   const modulo = () => selModulo.valor();
   const insignia = (m) => (window.Modulos ? Modulos.insignia(m) : '');
   const operadorElegido = () => (st.dimension === 'operador' ? st.valor : null);
-  async function datosPsm(desde, hasta, antes, despues) {
-    const { data, error } = await sb().rpc('psm_trazabilidad', {
+  async function datosPsm(desde, hasta, antes, despues, m = 'psm') {
+    const { data, error } = await sb().rpc(MODS[m].rpc, {
       p_desde: desde, p_hasta: hasta, p_antes: antes || null, p_despues: despues || null, p_operador: operadorElegido() });
     if (error) throw error;
     return data || { serie: [] };
@@ -72,7 +80,7 @@
   const fotoEnOAntes = (f) => st.fechas.find((x) => x <= f) || null;
 
   async function comparativo() {
-    if (modulo() === 'psm') return comparativoPsm();
+    if (esModulo(modulo())) return comparativoPsm();
     if (modulo() === 'todos') return comparativoAmbos();
     const fa = fotoEnOAntes($('tzFechaA').value), fb = fotoEnOAntes($('tzFechaB').value);
     const cont = $('tzKpis');
@@ -96,51 +104,53 @@
     const cont = $('tzKpis');
     if (!fa || !fb) { cont.innerHTML = '<p class="tz-vacio">Elige las dos fechas.</p>'; return; }
     try {
-      const r = await datosPsm(fb, fb, fa, fb);
+      const m = modulo();
+      const r = await datosPsm(fb, fb, fa, fb, m);
       const A = r.antes || {}, B = r.despues || {};
       $('tzComparaFechas').textContent = `${us(fa)} → ${us(fb)}`;
       cont.innerHTML = `<div class="tz-kpi"><div class="tz-kpi-t">Registros nuevos</div><div class="tz-kpi-v">${fmt(r.nuevas_periodo)}</div>
           <div class="tz-kpi-a">Del ${us(fa)} al ${us(fb)}</div></div>` +
-        INDICADORES_PSM.map(([k, t, subeBien]) => `<div class="tz-kpi"><div class="tz-kpi-t">${esc(t)}</div><div class="tz-kpi-v">${fmt(B[k])}</div>
+        INDICADORES_PSM.map(([k, t, subeBien]) => `<div class="tz-kpi"><div class="tz-kpi-t">${esc(k === 'polizas' ? MODS[m].primer : t)}</div><div class="tz-kpi-v">${fmt(B[k])}</div>
           ${deltaHtml(A[k] || 0, B[k] || 0, subeBien)}<div class="tz-kpi-a">Antes: ${fmt(A[k])}</div></div>`).join('');
-    } catch (e) { cont.innerHTML = '<p class="tz-vacio">No se pudo cargar el comparativo PSM.</p>'; }
+    } catch (e) { cont.innerHTML = `<p class="tz-vacio">No se pudo cargar el comparativo ${MODS[modulo()]?.corto || ''}.</p>`; }
   }
 
-  // Ambos: cada tarjeta con el valor de Pólizas y el de PSM, y la variación de PSM
+  // Todos: cada tarjeta con el valor de Pólizas y el de cada módulo, y la variación de cada módulo
   async function comparativoAmbos() {
     const fa = $('tzFechaA').value, fb = $('tzFechaB').value;
     const cont = $('tzKpis');
     if (!fa || !fb) { cont.innerHTML = '<p class="tz-vacio">Elige las dos fechas.</p>'; return; }
     const pa = fotoEnOAntes(fa), pb = fotoEnOAntes(fb);
     const sig = new Date(fa + 'T00:00:00'); sig.setDate(sig.getDate() + 1);
+    const mods = extrasActivos();
     try {
-      const [rp, fotos, vent] = await Promise.all([
-        datosPsm(fb, fb, fa, fb),
+      const [fotos, vent, ...rs] = await Promise.all([
         pa && pb ? sb().from('foto_diaria').select('*').eq('anio_ef', st.anio).eq('dimension', st.dimension).eq('valor', st.valor).in('fecha', [pa, pb])
                  : Promise.resolve({ data: [] }),
         fb > fa ? sb().rpc('trazabilidad_ventas', { p_desde: iso(sig), p_hasta: fb, p_operador: operadorElegido() }) : Promise.resolve({ data: [] }),
+        ...mods.map((m) => datosPsm(fb, fb, fa, fb, m)),
       ]);
       const B = (fotos.data || []).find((x) => x.fecha === pb) || {};
       const nuevasPol = (vent.data || []).reduce((a, x) => a + (x.nuevas || 0), 0);
-      const PA = rp.antes || {}, PB = rp.despues || {};
+      // [título, valor Pólizas, clave en los módulos, ¿subir es bueno?]
       const tarjetas = [
-        ['Registros nuevos', nuevasPol, rp.nuevas_periodo, null],
-        ['Activas', B.activas_compania, PB.activas, ['activas', true]],
-        ['Canceladas', B.canceladas, PB.canceladas, ['canceladas', false]],
-        ['Aplicantes', B.miembros, PB.aplicantes, ['aplicantes', true]],
+        ['Registros nuevos', nuevasPol, null, null],
+        ['Activas', B.activas_compania, 'activas', true],
+        ['Canceladas', B.canceladas, 'canceladas', false],
+        ['Aplicantes', B.miembros, 'aplicantes', true],
       ];
       $('tzComparaFechas').textContent = `${us(fa)} → ${us(fb)}`;
-      cont.innerHTML = tarjetas.map(([t, vp, vs, d]) => {
-        let pie = '';
-        if (d) {
-          const a = PA[d[0]] || 0, b = PB[d[0]] || 0, dif = b - a;
-          const cls = dif === 0 ? 'igual' : (dif > 0 ? (d[1] ? 'sube-bien' : 'sube-mal') : (d[1] ? 'baja-mal' : 'baja-bien'));
+      cont.innerHTML = tarjetas.map(([t, vp, k, subeBien]) => {
+        const pies = k ? mods.map((m, i) => {
+          const a = rs[i].antes?.[k] || 0, b = rs[i].despues?.[k] || 0, dif = b - a;
+          const cls = dif === 0 ? 'igual' : (dif > 0 ? (subeBien ? 'sube-bien' : 'sube-mal') : (subeBien ? 'baja-mal' : 'baja-bien'));
           const pct = a ? Math.abs((dif / a) * 100).toFixed(1).replace('.', ',') + '%' : fmt(Math.abs(dif));
-          pie = `<div class="tz-kpi-d ${cls}">${dif > 0 ? '▲' : dif < 0 ? '▼' : '='} ${pct} PSM</div>`;
-        }
+          return `<div class="tz-kpi-d ${cls}">${dif > 0 ? '▲' : dif < 0 ? '▼' : '='} ${pct} ${MODS[m].corto}</div>`;
+        }).join('') : '';
+        const valores = mods.map((m, i) => `<div>${insignia(m)}<div class="tz-kpi-v">${fmt(k ? rs[i].despues?.[k] : rs[i].nuevas_periodo)}</div></div>`).join('');
         return `<div class="tz-kpi tz-kpi-doble"><div class="tz-kpi-t">${esc(t)}</div>
-          <div class="tz-kpi-par"><div>${insignia('polizas')}<div class="tz-kpi-v">${pa && pb ? fmt(vp) : '—'}</div></div>
-          <div>${insignia('psm')}<div class="tz-kpi-v">${fmt(vs)}</div></div></div>${pie}</div>`;
+          <div class="tz-kpi-par${mods.length > 1 ? ' tz-kpi-trio' : ''}"><div>${insignia('polizas')}<div class="tz-kpi-v">${pa && pb ? fmt(vp) : '—'}</div></div>
+          ${valores}</div>${pies}</div>`;
       }).join('');
     } catch (e) { cont.innerHTML = '<p class="tz-vacio">No se pudo cargar el comparativo.</p>'; }
   }
@@ -168,18 +178,19 @@
   async function evolucionPsm(desde) {
     try {
       const ambos = modulo() === 'todos';
-      const [r, fotos] = await Promise.all([
-        datosPsm(iso(desde), iso(new Date())),
+      const mods = extrasActivos();
+      const [fotos, ...rs] = await Promise.all([
         ambos ? sb().from('foto_diaria').select('fecha, activas_compania').eq('anio_ef', st.anio).eq('dimension', st.dimension)
           .eq('valor', st.valor).gte('fecha', iso(desde)).order('fecha') : Promise.resolve({ data: [] }),
+        ...mods.map((m) => datosPsm(iso(desde), iso(new Date()), null, null, m)),
       ]);
-      const serie = r.serie || [];
+      const serie = rs[0]?.serie || [];
       const porFecha = new Map((fotos.data || []).map((x) => [x.fecha, x.activas_compania]));
       const punto = serie.length > 60 ? 0 : 3;
       const datasets = ambos
         ? [{ label: 'Pólizas', data: serie.map((x) => porFecha.get(x.dia) ?? null), borderColor: COLOR_POL, backgroundColor: COLOR_POL, tension: .25, pointRadius: 0, spanGaps: true },
-           { label: 'PSM Maxguard', data: serie.map((x) => x.activas), borderColor: COLOR_PSM, backgroundColor: COLOR_PSM, tension: .25, pointRadius: punto }]
-        : [['polizas', 'Pólizas PSM', COLOR_PSM], ['activas', 'Activas', '#22c55e'], ['canceladas', 'Canceladas', '#ef4444']]
+           ...mods.map((m, i) => ({ label: Modulos.NOMBRES[m], data: (rs[i].serie || []).map((x) => x.activas), borderColor: MODS[m].color, backgroundColor: MODS[m].color, tension: .25, pointRadius: punto }))]
+        : [['polizas', MODS[mods[0]].unidad, MODS[mods[0]].color], ['activas', 'Activas', '#22c55e'], ['canceladas', 'Canceladas', '#ef4444']]
             .map(([k, t, c]) => ({ label: t, data: serie.map((x) => x[k]), borderColor: c, backgroundColor: c, tension: .25, pointRadius: punto }));
       chEvo?.destroy();
       chEvo = new Chart($('tzEvolucion'), {
@@ -187,7 +198,7 @@
         data: { labels: serie.map((x) => us(x.dia)), datasets },
         options: { maintainAspectRatio: false, interaction: { mode: 'index', intersect: false }, plugins: { legend: { position: 'bottom' } } },
       });
-    } catch (e) { avisar('No se pudo cargar la evolución PSM'); }
+    } catch (e) { avisar('No se pudo cargar la evolución'); }
   }
 
   // ---------------------------------------------------------------- ventas y proyección
@@ -246,14 +257,17 @@
     });
   }
 
-  // PSM: registros del mes con ritmo y proyección; en Ambos, avance contra la meta de cada módulo
+  // PSM / Cigna: registros del mes con ritmo y proyección; en Todos, avance contra la meta de cada módulo
   async function ventasPsm(ini, fin, base, hoy, operador) {
     const ambos = modulo() === 'todos';
+    const mods = extrasActivos();
+    const cfg = MODS[mods[0]];
     try {
-      const [r, pol, { data: metas }] = await Promise.all([
-        datosPsm(iso(base), iso(fin)),
+      const [r, pol, { data: metas }, ...otros] = await Promise.all([
+        datosPsm(iso(base), iso(fin), null, null, mods[0]),
         ambos ? sb().rpc('trazabilidad_ventas', { p_desde: iso(ini), p_hasta: iso(fin), p_operador: operador }) : Promise.resolve({ data: [] }),
         sb().from('metas_ventas').select('tipo, meta, operador').eq('mes', iso(ini)).eq('operador', operador || ''),
+        ...mods.slice(1).map((m) => datosPsm(iso(ini), iso(fin), null, null, m)),
       ]);
       const meta = (k) => (metas || []).find((x) => x.tipo === k)?.meta ?? null;
       const lista = r.serie || [];
@@ -262,6 +276,7 @@
       const delMes = lista.filter((x) => x.dia >= iso(ini));
       const transcurridos = delMes.filter((x) => enFecha(x) <= corte);
       const real = transcurridos.reduce((a, x) => a + x.nuevas, 0);
+      const realDe = (serie) => (serie || []).filter((x) => x.dia >= iso(ini) && enFecha(x) <= corte).reduce((a, x) => a + x.nuevas, 0);
 
       if (ambos) {
         const realPol = (pol.data || []).filter((x) => new Date(x.dia + 'T00:00:00') <= corte).reduce((a, x) => a + (x.nuevas || 0), 0);
@@ -271,7 +286,8 @@
             <div class="tz-avance-fila"><span>${fmt(valor)}${mt != null ? ` de ${fmt(mt)} (meta)` : ' registros nuevos'}</span><b>${pct != null ? pct + '%' : ''}</b></div>
             <div class="tz-avance-barra"><span style="width:${pct ?? 0}%"></span></div></div>`;
         };
-        $('tzVentasResumen').innerHTML = `<div class="tz-avances">${barra('polizas', realPol, meta('nuevas'))}${barra('psm', real, meta('psm_nuevas'))}</div>`;
+        $('tzVentasResumen').innerHTML = `<div class="tz-avances">${barra('polizas', realPol, meta('nuevas'))}${
+          mods.map((m, i) => barra(m, i === 0 ? real : realDe(otros[i - 1]?.serie), meta(MODS[m].meta))).join('')}</div>`;
         $('tzVentasGrafica').hidden = true;
         chVentas?.destroy(); chVentas = null;
         return;
@@ -281,8 +297,8 @@
       const ult30 = lista.filter((x) => { const d = enFecha(x); return d <= corte && d > new Date(corte.getTime() - 30 * 864e5); });
       const ritmo = ult30.reduce((a, x) => a + x.nuevas, 0) / Math.max(1, ult30.length);
       const final = Math.round(real + ritmo * delMes.filter((x) => enFecha(x) > corte).length);
-      const mt = meta('psm_nuevas');
-      $('tzVentasResumen').innerHTML = `<div class="tz-kpi"><div class="tz-kpi-t">Registros PSM en el mes</div><div class="tz-kpi-v">${fmt(real)}</div>
+      const mt = meta(cfg.meta);
+      $('tzVentasResumen').innerHTML = `<div class="tz-kpi"><div class="tz-kpi-t">Registros ${cfg.corto} en el mes</div><div class="tz-kpi-v">${fmt(real)}</div>
         <div class="tz-kpi-a">Proyección a fin de mes: <b>${fmt(final)}</b></div>
         <div class="tz-kpi-a">Ritmo: ${ritmo.toFixed(1).replace('.', ',')} por día${mt != null ? ` · Meta: <b>${fmt(mt)}</b> (${Math.round((final / Math.max(1, mt)) * 100)}% proyectado)` : ''}</div></div>`;
       let s1 = 0;
@@ -290,16 +306,16 @@
       let s2 = real;
       const proy = delMes.map((x) => { const d = enFecha(x); if (d < corte) return null; if (d.getTime() === corte.getTime()) return s2; s2 += ritmo; return Math.round(s2); });
       const ds = [
-        { label: 'Registros PSM (real)', data: acum, borderColor: COLOR_PSM, backgroundColor: COLOR_PSM, tension: .2 },
-        { label: 'Registros PSM (proyección)', data: proy, borderColor: COLOR_PSM, borderDash: [6, 4], pointRadius: 0, tension: .2 },
+        { label: `Registros ${cfg.corto} (real)`, data: acum, borderColor: cfg.color, backgroundColor: cfg.color, tension: .2 },
+        { label: `Registros ${cfg.corto} (proyección)`, data: proy, borderColor: cfg.color, borderDash: [6, 4], pointRadius: 0, tension: .2 },
       ];
-      if (mt != null) ds.push({ label: 'Meta PSM', data: delMes.map(() => mt), borderColor: '#f59e0b', borderDash: [2, 3], pointRadius: 0 });
+      if (mt != null) ds.push({ label: `Meta ${cfg.corto}`, data: delMes.map(() => mt), borderColor: '#f59e0b', borderDash: [2, 3], pointRadius: 0 });
       chVentas?.destroy();
       chVentas = new Chart($('tzVentas'), {
         type: 'line', data: { labels: delMes.map((x) => x.dia.slice(8)), datasets: ds },
         options: { maintainAspectRatio: false, spanGaps: true, interaction: { mode: 'index', intersect: false }, plugins: { legend: { position: 'bottom' } } },
       });
-    } catch (e) { avisar('No se pudieron cargar los registros PSM'); }
+    } catch (e) { avisar('No se pudieron cargar los registros ' + (cfg?.corto || '')); }
   }
 
   // ---------------------------------------------------------------- cohortes
@@ -334,11 +350,13 @@
     $('tzMetaNuevas').value = (data || []).find((x) => x.tipo === 'nuevas')?.meta ?? '';
     $('tzMetaRenovadas').value = (data || []).find((x) => x.tipo === 'renovadas')?.meta ?? '';
     $('tzMetaPsm').value = (data || []).find((x) => x.tipo === 'psm_nuevas')?.meta ?? '';
+    $('tzMetaCig').value = (data || []).find((x) => x.tipo === 'cig_nuevas')?.meta ?? '';
   }
   async function guardarMetas() {
     const mes = $('tzMetaMes').value + '-01', operador = $('tzMetaOperador').value;
     const filas = [['nuevas', $('tzMetaNuevas').value], ['renovadas', $('tzMetaRenovadas').value]];
     if (!$('tzMetaPsmCampo').hidden) filas.push(['psm_nuevas', $('tzMetaPsm').value]);
+    if (!$('tzMetaCigCampo').hidden) filas.push(['cig_nuevas', $('tzMetaCig').value]);
     try {
       for (const [tipo, v] of filas) {
         if (v === '') { await sb().from('metas_ventas').delete().eq('mes', mes).eq('tipo', tipo).eq('operador', operador); continue; }
@@ -354,8 +372,8 @@
   // ---------------------------------------------------------------- inicio
   async function aplicarModulo() {
     const m = modulo();
-    $('tzSecCohortes').hidden = m === 'psm';
-    $('tzAnio').hidden = m === 'psm';
+    $('tzSecCohortes').hidden = esModulo(m);
+    $('tzAnio').hidden = esModulo(m);
     const dim = $('tzDimension');
     [...dim.options].forEach((o) => { o.hidden = m !== 'polizas' && !['total', 'operador'].includes(o.value); });
     if (m !== 'polizas' && !['total', 'operador'].includes(st.dimension)) {
@@ -380,10 +398,11 @@
       st.operadores = [...new Set((ops || []).map((x) => x.valor))].filter((v) => v !== 'Sin operador').sort();
     } catch (e) { avisar('Falta crear la foto diaria (sql/foto_diaria.sql)'); }
 
-    // Selector de módulo (solo con psm_ver). PSM solo se filtra por toda la cartera o por operador.
-    try { if (typeof cargarRolUsuario === 'function' && window.Modulos && !Modulos.puedePsm()) await cargarRolUsuario(); } catch (e) {}
-    if (window.Modulos && Modulos.puedePsm()) {
-      $('tzMetaPsmCampo').hidden = false;
+    // Selector de módulo (con psm_ver o cig_ver). PSM y Cigna solo se filtran por toda la cartera o por operador.
+    try { if (typeof cargarRolUsuario === 'function' && window.Modulos && !Modulos.hayExtras()) await cargarRolUsuario(); } catch (e) {}
+    if (window.Modulos && Modulos.hayExtras()) {
+      $('tzMetaPsmCampo').hidden = !Modulos.puedePsm();
+      $('tzMetaCigCampo').hidden = !Modulos.puedeCig();
       selModulo = Modulos.selector($('tzModulo'), { clave: 'trazabilidad', textoTodos: 'Ambos', alCambiar: async () => { await aplicarModulo(); recargarTodo(); } });
       await aplicarModulo();
     }

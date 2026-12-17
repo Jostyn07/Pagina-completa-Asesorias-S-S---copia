@@ -24,16 +24,28 @@
     { valor: ['Recuperada PSM'], texto: 'Recuperada PSM' },
     { valor: ['Cancelación PSM'], texto: 'Cancelación PSM' },
   ];
-  // Módulo elegido (Todos / Pólizas / PSM). Sin psm_ver siempre 'polizas' y todo funciona como antes.
+  const TIPOS_CIG = TIPOS_PSM.map((t) => ({ valor: [t.texto.replace(/PSM$/, 'Cigna')], texto: t.texto.replace(/PSM$/, 'Cigna') }));
+  // Módulos con tablas propias: ficha, función para guardar y parámetro del id
+  const MODS = {
+    psm: { tipos: TIPOS_PSM, ficha: './psm_poliza.html', rpc: 'psm_agente35_actualizar', param: 'p_poliza', prefijo: /^PSM:\s*/ },
+    cig: { tipos: TIPOS_CIG, ficha: './cig_aplicacion.html', rpc: 'cig_agente35_actualizar', param: 'p_aplicacion', prefijo: /^Cigna:\s*/ },
+  };
+  // Módulo elegido (Todos / Pólizas / PSM / Cigna). Sin psm_ver ni cig_ver siempre 'polizas' y todo funciona como antes.
   let selModulo = { valor: () => 'polizas' };
   const modulo = () => selModulo.valor();
   const conPsm = () => modulo() !== 'polizas';
-  const tiposVisibles = () => modulo() === 'psm' ? TIPOS_PSM : modulo() === 'todos' ? TIPOS.concat(TIPOS_PSM) : TIPOS;
+  const tiposVisibles = () => {
+    const m = modulo();
+    if (MODS[m]) return MODS[m].tipos;
+    if (m === 'todos') return TIPOS.concat(...(window.Modulos ? Modulos.extras() : []).map((x) => MODS[x].tipos));
+    return TIPOS;
+  };
   const rpcListar = () => (conPsm() ? 'agente35_listar_modulos' : 'agente35_listar');
   const columnas = () => (conPsm() ? 10 : 9);
-  const esFilaPsm = (r) => r.modulo === 'psm';
+  const esFilaPsm = (r) => !!MODS[r.modulo];   // fila de PSM o de Cigna (tablas propias del módulo)
+  const modFila = (r) => (MODS[r.modulo] ? r.modulo : 'polizas');
   const enlaceFicha = (r) => esFilaPsm(r)
-    ? `./psm_poliza.html?id=${encodeURIComponent(r.poliza_id)}`
+    ? `${MODS[r.modulo].ficha}?id=${encodeURIComponent(r.poliza_id)}`
     : `./cliente_editar.html?id=${encodeURIComponent(r.cliente_id)}&abrir=agente35`;
   const POR_PAGINA = 50;
   const ORIGEN_TXT = { 'Nueva': 'nueva', 'Venta con registro': 'de venta con registro', 'Renovación': 'renovada', 'Tipo renovación': 'tipo renovación' };
@@ -227,7 +239,7 @@
       const ws = wb.addWorksheet('Agente 3.5');
       ws.columns = [
         { header: 'Fecha', key: 'fecha', width: 18 },
-        ...(conPsm() ? [{ header: 'Módulo', key: 'modulo', width: 14 }] : []),
+        ...(conPsm() ? [{ header: 'Módulo', key: 'modulo', width: 20 }] : []),
         { header: 'Acción', key: 'accion', width: 16 },
         { header: 'Origen', key: 'origen', width: 16 },
         { header: 'Cliente', key: 'cliente', width: 32 },
@@ -245,7 +257,7 @@
       ];
       filas.forEach((r) => ws.addRow({
         fecha: fecha(r.created_at),
-        modulo: esFilaPsm(r) ? 'PSM Maxguard' : 'Pólizas',
+        modulo: window.Modulos?.NOMBRES[modFila(r)] || 'Pólizas',
         accion: r.tipo === 'Nuevo' ? 'Nueva' : r.tipo,
         origen: !esFilaPsm(r) && r.origen && r.origen !== r.tipo ? r.origen : '',
         cliente: r.cliente_nombre || '', tel: r.cliente_telefono || '', estadoUs: r.estado_usa || '', compania: r.compania || '',
@@ -312,15 +324,15 @@
     }
     const mod = conPsm();
     tbody.innerHTML = estado.filas.map((r, i) => `
-      <tr${mod ? ` class="mod-fila-${esFilaPsm(r) ? 'psm' : 'polizas'}"` : ''}>
+      <tr${mod ? ` class="mod-fila-${modFila(r)}"` : ''}>
         <td class="a35-nowrap">${esc(fecha(r.created_at))}</td>
-        ${mod ? `<td>${window.Modulos.insignia(esFilaPsm(r) ? 'psm' : 'polizas')}</td>` : ''}
+        ${mod ? `<td>${window.Modulos.insignia(modFila(r))}</td>` : ''}
         <td>
           <span class="a35-tipo">${esc(r.tipo === 'Nuevo' ? 'Nueva' : r.tipo)}</span>
           ${!esFilaPsm(r) && r.origen && r.origen !== r.tipo ? `<div class="a35-sub a35-origen">Póliza ${esc(ORIGEN_TXT[r.origen] || r.origen)}</div>` : ''}
         </td>
         <td>
-          <a class="a35-cliente${esFilaPsm(r) ? ' a35-cliente-psm' : ''}" href="${enlaceFicha(r)}">${esc(r.cliente_nombre || '—')}</a>
+          <a class="a35-cliente${esFilaPsm(r) ? ' a35-cliente-' + r.modulo : ''}" href="${enlaceFicha(r)}">${esc(r.cliente_nombre || '—')}</a>
           <div class="a35-sub">${esc(r.cliente_telefono || '')}</div>
         </td>
         <td>${esc(r.compania || '')}</td>
@@ -400,19 +412,20 @@
     }
   }
 
-  // Pólizas PSM: el cambio pasa por la función psm_agente35_actualizar (valida permiso y estado)
+  // PSM y Cigna: el cambio pasa por la función del módulo (psm_/cig_agente35_actualizar; valida permiso y estado)
   async function guardarPsm(fila, nuevoEstado, nuevasNotas) {
+    const cfg = MODS[fila.modulo];
     try {
-      const { error } = await supabaseClient.rpc('psm_agente35_actualizar',
-        { p_poliza: fila.poliza_id, p_estado: nuevoEstado, p_notas: nuevasNotas ?? null });
+      const { error } = await supabaseClient.rpc(cfg.rpc,
+        { [cfg.param]: fila.poliza_id, p_estado: nuevoEstado, p_notas: nuevasNotas ?? null });
       if (error) throw error;
       Object.assign(fila, { agente35_estado: nuevoEstado, agente35_notas: (nuevasNotas || '').trim() || null });
       cargar();
       toast('Guardado');
       return true;
     } catch (e) {
-      console.error('[agente35] guardar PSM', e?.message);
-      toast('No se pudo guardar: ' + String(e.message || e).replace(/^PSM:\s*/, ''), 'error');
+      console.error('[agente35] guardar ' + fila.modulo, e?.message);
+      toast('No se pudo guardar: ' + String(e.message || e).replace(cfg.prefijo, ''), 'error');
       return false;
     }
   }
@@ -444,7 +457,7 @@
     if (puede('exportar_agente35')) pintarExportar();
 
     $('a35Estado').insertAdjacentHTML('beforeend', ESTADOS.map((e) => `<option value="${esc(e)}">${esc(e)}</option>`).join(''));
-    if (window.Modulos && Modulos.puedePsm()) {
+    if (window.Modulos && Modulos.hayExtras()) {
       $('a35ThModulo').hidden = false;
       selModulo = Modulos.selector($('a35Modulo'), {
         clave: 'agente35',

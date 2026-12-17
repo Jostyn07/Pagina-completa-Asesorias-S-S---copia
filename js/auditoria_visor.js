@@ -1,3 +1,11 @@
+// ============================================================================
+// Ruta en el repo: js/auditoria_visor.js
+// FASE 4 — Visor de auditoría (pages/auditoria.html)
+// Lee auditoria_eventos; la base de datos solo deja leer a quien tenga
+// ver_logs_auditoria (RLS de la fase 1). Paginado en el servidor.
+// Cada consulta queda registrada como 'auditoria.consulta'.
+// ============================================================================
+
 (function () {
   const POR_PAGINA = 50;
   let pagina = 0;
@@ -23,6 +31,10 @@
       psm_salud_respuestas: 'salud PSM', psm_seguimientos: 'seguimiento PSM', psm_metodos_pago: 'método de pago PSM',
       psm_pagos_mensuales: 'pago PSM', psm_documentos: 'documento PSM', psm_notas: 'nota PSM' };
     if (verbo && PSM_TABLAS[tabla]) return `${verbo} ${PSM_TABLAS[tabla]}`;
+    const CIG_TABLAS = { cig_clientes: 'cliente Cigna', cig_aplicaciones: 'aplicación Cigna', cig_planes: 'plan Cigna',
+      cig_dependientes: 'dependiente Cigna', cig_seguimientos: 'seguimiento Cigna', cig_metodos_pago: 'método de pago Cigna',
+      cig_pagos_mensuales: 'pago Cigna', cig_documentos: 'documento Cigna', cig_notas: 'nota Cigna' };
+    if (verbo && CIG_TABLAS[tabla]) return `${verbo} ${CIG_TABLAS[tabla]}`;
     return verbo ? `${verbo} en ${tabla}` : a;
   }
 
@@ -111,8 +123,15 @@
   }
 
   let selModulo = null;
-  const esPsm = (e) => /^psm/.test(e.recurso || '') || /^psm\./.test(e.accion || '');
-  const COLS = () => (selModulo && Modulos.puedePsm() ? 7 : 6);
+  // Módulo de cada evento: PSM y Cigna registran recurso/acción con su prefijo (psm_…, cig_…)
+  const MODS = {
+    psm: { tablaPol: 'psm_polizas', tablaCli: 'psm_clientes', ficha: './psm_poliza.html', numero: /^PSM-/i, texto: 'póliza PSM' },
+    cig: { tablaPol: 'cig_aplicaciones', tablaCli: 'cig_clientes', ficha: './cig_aplicacion.html', numero: /^CIG-/i, texto: 'aplicación Cigna' },
+  };
+  const moduloDe = (e) => (/^psm/.test(e.recurso || '') || /^psm\./.test(e.accion || '') ? 'psm'
+    : /^cig/.test(e.recurso || '') || /^cig/.test(e.accion || '') ? 'cig' : 'polizas');
+  const esPsm = (e) => moduloDe(e) !== 'polizas';   // eventos con tablas propias del módulo (PSM o Cigna)
+  const COLS = () => (selModulo && Modulos.hayExtras() ? 7 : 6);
 
   async function cargarUsuarios() {
     const { data } = await sb().from('usuarios').select('id, nombre').order('nombre');
@@ -124,7 +143,7 @@
   async function cargar(registrar) {
     const f = filtros();
     const cuerpo = $('audCuerpo');
-    cuerpo.innerHTML = '<tr><td colspan="${COLS()}" class="aud-vacio">Cargando…</td></tr>';
+    cuerpo.innerHTML = `<tr><td colspan="${COLS()}" class="aud-vacio">Cargando…</td></tr>`;
 
     let q = sb().from('auditoria_eventos')
       .select('id, created_at, usuario_id, usuario_nombre, accion, recurso, recurso_id, cliente_id, poliza_id, ruta, metodo, detalle', { count: 'exact' })
@@ -136,13 +155,17 @@
     if (f.usuario) q = q.eq('usuario_id', f.usuario);
     if (f.cliente) q = q.eq('cliente_id', f.cliente);
     if (f.poliza) {
-      if (/^PSM-/i.test(f.poliza)) {
-        const { data: pp } = await sb().from('psm_polizas').select('id').eq('numero', f.poliza.toUpperCase()).maybeSingle();
+      const porNumero = Object.values(MODS).find((m) => m.numero.test(f.poliza));
+      if (porNumero) {
+        const { data: pp } = await sb().from(porNumero.tablaPol).select('id').eq('numero', f.poliza.toUpperCase()).maybeSingle();
         q = q.eq('poliza_id', pp?.id || '00000000-0000-0000-0000-000000000000');
       } else q = q.eq('poliza_id', f.poliza);
     }
     if (f.modulo === 'psm') q = q.or('recurso.like.psm*,accion.like.psm.*');
-    else if (f.modulo === 'polizas' && Modulos.puedePsm()) q = q.or('recurso.is.null,recurso.not.like.psm*').not('accion', 'like', 'psm.%');
+    else if (f.modulo === 'cig') q = q.or('recurso.like.cig*,accion.like.cig*');
+    else if (f.modulo === 'polizas' && Modulos.hayExtras()) {
+      q = q.or('recurso.is.null,and(recurso.not.like.psm*,recurso.not.like.cig*)').not('accion', 'like', 'psm.%').not('accion', 'like', 'cig%');
+    }
 
     const { data, error, count } = await q;
     if (error) {
@@ -155,21 +178,24 @@
     $('audAnterior').disabled = pagina === 0;
     $('audSiguiente').disabled = (pagina + 1) * POR_PAGINA >= total;
 
-    if (!data?.length) { cuerpo.innerHTML = '<tr><td colspan="${COLS()}" class="aud-vacio">No hay eventos con estos filtros.</td></tr>'; return; }
+    if (!data?.length) { cuerpo.innerHTML = `<tr><td colspan="${COLS()}" class="aud-vacio">No hay eventos con estos filtros.</td></tr>`; return; }
 
     // Datos de las pólizas y clientes de esta página (número de póliza y nombre del cliente)
     const polizaIds = [...new Set(data.filter((e) => !esPsm(e)).map((e) => e.poliza_id).filter(Boolean))];
-    // Pólizas y clientes PSM (tablas propias del módulo)
+    // Pólizas / aplicaciones y clientes de PSM y Cigna (tablas propias de cada módulo)
     const psmPol = {}, psmCli = {};
-    const psmPolIds = [...new Set(data.filter(esPsm).map((e) => e.poliza_id).filter(Boolean))];
-    if (psmPolIds.length) {
-      const { data: ps } = await sb().from('psm_polizas').select('id, numero, cliente_id, psm_clientes(nombres, apellidos)').in('id', psmPolIds);
-      (ps || []).forEach((p) => { psmPol[p.id] = p; });
-    }
-    const psmCliIds = [...new Set(data.filter((e) => esPsm(e) && e.cliente_id && !e.poliza_id).map((e) => e.cliente_id))];
-    if (psmCliIds.length) {
-      const { data: cs } = await sb().from('psm_clientes').select('id, nombres, apellidos').in('id', psmCliIds);
-      (cs || []).forEach((c) => { psmCli[c.id] = c; });
+    for (const [m, cfg] of Object.entries(MODS)) {
+      const delMod = data.filter((e) => moduloDe(e) === m);
+      const polIds = [...new Set(delMod.map((e) => e.poliza_id).filter(Boolean))];
+      if (polIds.length) {
+        const { data: ps } = await sb().from(cfg.tablaPol).select(`id, numero, cliente_id, cliente:${cfg.tablaCli}(nombres, apellidos)`).in('id', polIds);
+        (ps || []).forEach((p) => { psmPol[p.id] = p; });
+      }
+      const cliIds = [...new Set(delMod.filter((e) => e.cliente_id && !e.poliza_id).map((e) => e.cliente_id))];
+      if (cliIds.length) {
+        const { data: cs } = await sb().from(cfg.tablaCli).select('id, nombres, apellidos').in('id', cliIds);
+        (cs || []).forEach((c) => { psmCli[c.id] = c; });
+      }
     }
     const polizas = {};
     if (polizaIds.length) {
@@ -188,15 +214,17 @@
 
     const conModulo = COLS() === 7;
     cuerpo.innerHTML = data.map((e) => {
-      const psm = esPsm(e);
-      const celdaMod = conModulo ? `<td>${Modulos.insignia(psm ? 'psm' : 'polizas')}</td>` : '';
-      const claseFila = conModulo ? ` class="mod-fila-${psm ? 'psm' : 'polizas'}"` : '';
+      const mod = moduloDe(e);
+      const psm = mod !== 'polizas';
+      const celdaMod = conModulo ? `<td>${Modulos.insignia(mod)}</td>` : '';
+      const claseFila = conModulo ? ` class="mod-fila-${mod}"` : '';
       if (psm) {
+        const cfg = MODS[mod];
         const pp = e.poliza_id ? psmPol[e.poliza_id] : null;
-        const nom = nombreCli(pp?.psm_clientes) || nombreCli(psmCli[e.cliente_id]);
+        const nom = nombreCli(pp?.cliente) || nombreCli(psmCli[e.cliente_id]);
         const ref = pp
-          ? `<a href="./psm_poliza.html?id=${encodeURIComponent(pp.id)}" target="_blank">${esc(pp.numero)}</a>`
-          : (e.poliza_id ? '<span>póliza PSM (sin acceso o eliminada)</span>' : '');
+          ? `<a href="${cfg.ficha}?id=${encodeURIComponent(pp.id)}" target="_blank">${esc(pp.numero)}</a>`
+          : (e.poliza_id ? `<span>${cfg.texto} (sin acceso o eliminada)</span>` : '');
         const idsPsm = [ref, nom ? esc(nom) : ''].filter(Boolean).join(' · ');
         const detPsm = e.detalle && Object.keys(e.detalle).length ? htmlDetalle(e.detalle) : '';
         return `<tr${claseFila}>
@@ -250,10 +278,13 @@
     $('audHasta').value = iso(hoy);
 
     await cargarUsuarios();
-    if (window.Modulos && typeof cargarRolUsuario === 'function' && !Modulos.puedePsm()) {
+    if (window.Modulos && typeof cargarRolUsuario === 'function' && !Modulos.hayExtras()) {
       try { await cargarRolUsuario(); } catch (_) { /* sin rol: se ve solo Pólizas */ }
     }
-    if (window.Modulos && Modulos.puedePsm()) {
+    if (window.Modulos && Modulos.hayExtras()) {
+      // Solo los módulos que el usuario puede ver
+      if (!Modulos.puedePsm()) $('audModulo').querySelector('option[value="psm"]')?.remove();
+      if (!Modulos.puedeCig()) $('audModulo').querySelector('option[value="cig"]')?.remove();
       $('audModuloCampo').hidden = false;
       $('audThModulo').hidden = false;
       selModulo = { valor: () => $('audModulo').value };

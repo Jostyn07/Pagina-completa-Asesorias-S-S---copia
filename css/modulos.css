@@ -1,3 +1,10 @@
+/* ============================================================================
+ * Ruta en el repo: css/modulos.css
+ * Selector de módulo (Todos / Pólizas / PSM Maxguard / Complementario Cigna) e insignias de módulo
+ * para las pantallas compartidas: Movimientos, Auditoría, Agente 3.5 y
+ * Trazabilidad. Pólizas usa su morado, PSM su verde azulado y Cigna su azul.
+ * ==========================================================================*/
+
 .mod-selector {
     display: inline-flex; align-items: center; gap: 0; border: 1px solid var(--border-color, #e2e8f0);
     border-radius: 10px; overflow: hidden; background: var(--card-background, #fff); flex-shrink: 0;
@@ -14,6 +21,7 @@
 .mod-selector button.activo { background: #1e293b; color: #fff; }
 .mod-selector button.activo[data-modulo="polizas"] { background: #6366f1; }
 .mod-selector button.activo[data-modulo="psm"] { background: #0f766e; }
+.mod-selector button.activo[data-modulo="cig"] { background: #0369a1; }
 .mod-selector button:focus-visible { outline: 2px solid #6366f1; outline-offset: -2px; }
 
 .mod-insignia {
@@ -23,16 +31,19 @@
 .mod-insignia .material-symbols-rounded { font-size: 14px; }
 .mod-insignia.polizas { background: #eef2ff; color: #4f46e5; border-color: #c7d2fe; }
 .mod-insignia.psm { background: #f0fdfa; color: #0f766e; border-color: #99f6e4; }
+.mod-insignia.cig { background: #f0f9ff; color: #0369a1; border-color: #bae6fd; }
 
 /* Fila con el color del módulo en el borde izquierdo */
 tr.mod-fila-polizas > td:first-child { box-shadow: inset 3px 0 0 #6366f1; }
 tr.mod-fila-psm > td:first-child { box-shadow: inset 3px 0 0 #14b8a6; }
+tr.mod-fila-cig > td:first-child { box-shadow: inset 3px 0 0 #0ea5e9; }
 
 .mod-leyenda { display: inline-flex; align-items: center; gap: 12px; font-size: .8rem; color: var(--text-muted, #64748b); }
 .mod-leyenda span { display: inline-flex; align-items: center; gap: 5px; }
 .mod-leyenda i { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
 .mod-leyenda i.polizas { background: #6366f1; }
 .mod-leyenda i.psm { background: #14b8a6; }
+.mod-leyenda i.cig { background: #0ea5e9; }
 
 [data-theme="dark"] .mod-selector { background: #1a1a24; border-color: #2e2e3e; }
 [data-theme="dark"] .mod-selector button { border-left-color: #2e2e3e; color: #e2e4e9; }
@@ -40,8 +51,10 @@ tr.mod-fila-psm > td:first-child { box-shadow: inset 3px 0 0 #14b8a6; }
 [data-theme="dark"] .mod-selector button.activo { background: #e2e4e9; color: #121218; }
 [data-theme="dark"] .mod-selector button.activo[data-modulo="polizas"] { background: #6366f1; color: #fff; }
 [data-theme="dark"] .mod-selector button.activo[data-modulo="psm"] { background: #0f766e; color: #fff; }
+[data-theme="dark"] .mod-selector button.activo[data-modulo="cig"] { background: #0369a1; color: #fff; }
 [data-theme="dark"] .mod-insignia.polizas { background: #23234a; color: #a5b4fc; border-color: #3a3a70; }
 [data-theme="dark"] .mod-insignia.psm { background: #10262a; color: #5eead4; border-color: #134e4a; }
+[data-theme="dark"] .mod-insignia.cig { background: #0d2233; color: #7dd3fc; border-color: #0c4a6e; }
 
 @media (max-width: 640px) {
     .mod-selector { width: 100%; }

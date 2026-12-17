@@ -196,6 +196,10 @@ async function verificarAutenticacion() {
         'historial_evaluacion.html',
         'psm.html',
         'psm_polizas.html',
+        'cig.html',
+        'cig_aplicaciones.html',
+        'cig_aplicacion.html',
+        'cig_venta.html',
         'psm_poliza.html',
         'psm_venta.html'
     ];
@@ -603,6 +607,7 @@ async function inicializarMenuAdmin() {
     }
 
     inicializarMenuPsm();
+    inicializarMenuCig();
 
     if (typeof verificarNotificacionesCalidad === 'function') {
         try { await verificarNotificacionesCalidad(); } catch (e) { dbg.warn('[calidad] notificaciones:', e); }
@@ -697,6 +702,99 @@ function inicializarMenuPsm() {
     a.insertAdjacentElement('afterend', sub);
 
     // Si el menú se reordena (orden personalizado), el subítem vuelve a quedar debajo de PSM
+    new MutationObserver(() => {
+        if (a.isConnected && a.nextElementSibling !== sub) a.insertAdjacentElement('afterend', sub);
+    }).observe(nav, { childList: true });
+}
+
+// ============================================
+// MENÚ COMPLEMENTARIO CIGNA (debajo de PSM Maxguard, con el subítem Aplicaciones)
+// Solo se muestra con el permiso cig_ver.
+// ============================================
+const CIG_PAGINAS = ['cig.html', 'cig_aplicaciones.html', 'cig_aplicacion.html', 'cig_venta.html'];
+
+function inyectarEstilosMenuCig() {
+    if (document.getElementById('cigMenuEstilos')) return;
+    const st = document.createElement('style');
+    st.id = 'cigMenuEstilos';
+    st.textContent = `
+        .menu-item.cig-menu.active { background: #0369a1; color: #fff; }
+        .menu-item.cig-menu.active:hover { background: #075985; }
+        .menu-item.cig-menu.abierto:not(.active) { color: #0369a1; }
+        .cig-menu-texto { display: flex; align-items: center; justify-content: space-between; flex: 1; gap: 4px; font-size: .9rem; white-space: nowrap; }
+        .menu-item .cig-menu-flecha { font-size: 20px; border-radius: 6px; transition: transform .2s; }
+        .menu-item .cig-menu-flecha:hover { background: rgba(3, 105, 161, .14); }
+        .menu-item.cig-menu.abierto .cig-menu-flecha { transform: rotate(180deg); }
+        .cig-submenu { display: none; margin: -2px 0 6px 26px; padding-left: 14px; border-left: 2px solid #bae6fd; }
+        .cig-submenu.abierto { display: block; }
+        .cig-subitem { display: flex; align-items: center; gap: 10px; padding: 9px 12px; margin-bottom: 2px;
+                       border-radius: 8px; color: #374151; text-decoration: none; font-size: .9rem; font-weight: 500; }
+        .cig-subitem .material-symbols-rounded { font-size: 20px; }
+        .cig-subitem:hover { background: #f0f9ff; color: #0369a1; }
+        .cig-subitem.active { background: #e0f2fe; color: #0369a1; font-weight: 600; }
+        .sidebar-unified.collapsed .cig-submenu { display: none !important; }
+        .sidebar-unified.collapsed .cig-menu-flecha { display: none; }
+        [data-theme="dark"] .menu-item.cig-menu.abierto:not(.active) { color: #38bdf8; }
+        [data-theme="dark"] .cig-submenu { border-left-color: #0c4a6e; }
+        [data-theme="dark"] .cig-subitem { color: #e2e4e9; }
+        [data-theme="dark"] .cig-subitem:hover { background: #0d2233; color: #38bdf8; }
+        [data-theme="dark"] .cig-subitem.active { background: #0c4a6e; color: #e0f2fe; }
+    `;
+    document.head.appendChild(st);
+}
+
+function inicializarMenuCig() {
+    const nav = document.querySelector('.sidebar-nav');
+    if (!nav) return;
+    const existente = document.getElementById('menuCig');
+
+    if (typeof tienePermiso !== 'function' || !tienePermiso('cig_ver')) {
+        if (existente) existente.remove();
+        const subViejo = document.getElementById('menuCigSub');
+        if (subViejo) subViejo.remove();
+        return;
+    }
+    if (existente) return;
+
+    inyectarEstilosMenuCig();
+    const pagina = window.location.pathname.split('/').pop();
+    const enCig = CIG_PAGINAS.includes(pagina);
+    const abierto = enCig || localStorage.getItem('cig_menu_abierto') === '1';
+
+    const a = document.createElement('a');
+    // El ítem principal abre el dashboard; el subítem abre el listado de aplicaciones
+    a.href = './cig.html';
+    a.id = 'menuCig';
+    a.className = 'menu-item cig-menu' + (pagina === 'cig.html' ? ' active' : '') + (abierto ? ' abierto' : '');
+    a.innerHTML = '<span class="material-symbols-rounded">health_and_safety</span>'
+        + '<span class="cig-menu-texto">Complementario Cigna'
+        + '<span class="material-symbols-rounded cig-menu-flecha" role="button" aria-label="Mostrar u ocultar opciones de Complementario Cigna">expand_more</span>'
+        + '</span>';
+
+    const sub = document.createElement('div');
+    sub.id = 'menuCigSub';
+    sub.className = 'cig-submenu' + (abierto ? ' abierto' : '');
+    sub.innerHTML = '<a href="./cig_aplicaciones.html" class="cig-subitem' + (enCig && pagina !== 'cig.html' ? ' active' : '') + '">'
+        + '<span class="material-symbols-rounded">description</span><span>Aplicaciones</span></a>';
+
+    a.querySelector('.cig-menu-flecha').addEventListener('click', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        const abrir = !sub.classList.contains('abierto');
+        sub.classList.toggle('abierto', abrir);
+        a.classList.toggle('abierto', abrir);
+        localStorage.setItem('cig_menu_abierto', abrir ? '1' : '0');
+    });
+
+    // Debajo del submenú PSM; si no está, debajo de Pólizas; si no, al final
+    const subPsm = document.getElementById('menuPsmSub');
+    const polizas = Array.from(nav.children).find((el) =>
+        el.matches('a.menu-item') && /(^|\/)polizas\.html$/.test((el.getAttribute('href') || '').split('?')[0]));
+    if (subPsm && subPsm.parentElement === nav) subPsm.insertAdjacentElement('afterend', a);
+    else if (polizas) polizas.insertAdjacentElement('afterend', a);
+    else nav.appendChild(a);
+    a.insertAdjacentElement('afterend', sub);
+
     new MutationObserver(() => {
         if (a.isConnected && a.nextElementSibling !== sub) a.insertAdjacentElement('afterend', sub);
     }).observe(nav, { childList: true });

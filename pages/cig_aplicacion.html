@@ -1,0 +1,891 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Aplicación Cigna - Asesorías S&S</title>
+    <script>
+        const t = localStorage.getItem('ss_theme') || 'light';
+        document.documentElement.setAttribute('data-theme', t);
+    </script>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@24,400,0,0" />
+    <link rel="stylesheet" href="../css/sidebar.css">
+    <link rel="stylesheet" href="../css/darkmode.css">
+    <link rel="stylesheet" href="../css/recordatorios.css">
+    <link rel="stylesheet" href="../css/ia.css">
+    <link rel="stylesheet" href="../css/fab.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/notyf@3/notyf.min.css">
+    <link rel="stylesheet" href="../css/campana.css">
+    <link rel="stylesheet" href="../css/banner.css">
+    <link rel="stylesheet" href="../css/psm.css">
+    <link rel="stylesheet" href="../css/cig.css">
+    <link rel="icon" type="image/svg+xml" href="../images/Logo.png">
+    <link rel="icon" type="image/x-icon" href="../images/Logo.png" sizes="any">
+    <link rel="apple-touch-icon" href="../images/Logo.png">
+</head>
+<body class="cig-modulo">
+    <div class="container">
+        <!-- SIDEBAR UNIFICADO (el menú PSM lo agrega main.js) -->
+        <aside class="sidebar-unified" id="sidebar">
+            <div class="sidebar-header">
+                <a href="./home.html" class="sidebar-logo-link">
+                    <img src="../images/Logo.png" alt="S&S Asesorías" class="sidebar-logo-img">
+                </a>
+                <button class="sidebar-toggle-btn" onclick="toggleSidebar()">
+                    <span class="material-symbols-rounded">chevron_left</span>
+                </button>
+            </div>
+
+            <div class="sidebar-search">
+                <div class="search-box">
+                    <span class="material-symbols-rounded">search</span>
+                    <input type="text" placeholder="Buscar...">
+                </div>
+            </div>
+
+            <nav class="sidebar-nav">
+                <a href="./home.html" class="menu-item">
+                    <span class="material-symbols-rounded">home</span>
+                    <span>Inicio</span>
+                </a>
+
+                <a href="./polizas.html" class="menu-item">
+                    <span class="material-symbols-rounded">description</span>
+                    <span>Pólizas</span>
+                </a>
+
+                <a href="https://www.xiris.online/login" id="menu-xiris" class="menu-item" target="_blank" rel="noopener">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/>
+                        <polyline points="15 3 21 3 21 9"/>
+                        <line x1="10" y1="14" x2="21" y2="3"/>
+                    </svg>
+                    <span>Xiris</span>
+                </a>
+
+                <a href="#" class="menu-item" onclick="abrirDrawerRecordatorios(); return false;">
+                    <span class="material-symbols-rounded">task_alt</span>
+                    <span>Recordatorios</span>
+                    <span class="sidebar-badge-rec" id="badgeRecordatorios">0</span>
+                </a>
+                <a href="./calendario.html" class="menu-item" id="menuCalendario">
+                    <span class="material-symbols-rounded">calendar_month</span>
+                    <span>Google Calendar</span>
+                </a>
+
+                <a href="./tablero.html" class="menu-item" target="_blank">
+                    <span class="material-symbols-rounded">grid_view</span>
+                    <span>Tablero</span>
+                </a>
+
+                <a href="./analisis.html" class="menu-item" id="menuAnalisis">
+                    <span class="material-symbols-rounded">analytics</span>
+                    <span>Análisis</span>
+                </a>
+
+                <a href="#" class="menu-item">
+                    <span class="material-symbols-rounded">folder</span>
+                    <span>Gestiones</span>
+                </a>
+
+                <a href="./solicitud-revision.html" class="menu-item">
+                    <span class="material-symbols-rounded">rate_review</span>
+                    <span>Solicitud de revisión</span>
+                </a>
+
+                <a href="./para-revisar.html" class="menu-item">
+                    <span class="material-symbols-rounded">fact_check</span>
+                    <span>Para revisar</span>
+                </a>
+
+                <a href="./control_calidad.html" class="menu-item">
+                <span class="material-symbols-rounded">verified</span>
+                <span>Control de calidad</span>
+                </a>
+
+                <a href="./historial_evaluacion.html" class="menu-item">
+                    <span class="material-symbols-rounded">history</span>
+                    <span>Mis Evaluaciones</span>
+                </a>
+                
+                <a href="./clientes_archivados.html" class="menu-item" id="menuArchivados">
+                    <span class="material-symbols-rounded">inventory_2</span>
+                    <span>Archivados</span>
+                </a>
+
+                <a href="./monitoreo.html" class="menu-item" id="menuMonitoreo" style="display:none">
+                    <span class="material-symbols-rounded">monitor_heart</span>
+                    <span>Monitoreo</span>
+                </a>
+
+                <a href="./movimientos.html" class="menu-item" id="menuMovimientos" style="display:none">
+                    <span class="material-symbols-rounded">swap_horiz</span>
+                    <span>Movimientos</span>
+                </a>
+
+                <a href="./usuarios.html" class="menu-item">
+                    <span class="material-symbols-rounded">group</span>
+                    <span>Usuarios</span>
+                </a>
+            </nav>
+
+            <div class="sidebar-footer">
+        <button id="btnDarkMode" class="theme-toggle" onclick="toggleDarkMode()" title="Cambiar tema">
+            <span class="material-symbols-rounded">dark_mode</span>
+        </button>
+            </div>
+        </aside>
+
+        <!-- CONTENIDO PRINCIPAL -->
+        <div class="container__flex">
+            <header class="header">
+                <div class="header__welcome">
+                    <div class="header__welcome__new">
+                        <label id="psmCrear" hidden>
+                            Crear
+                            <a class="button__new psm-boton-nuevo" href="./cig_venta.html" aria-label="Nueva aplicación Cigna" title="Nueva aplicación Cigna">+</a>
+                        </label>
+                        <nav class="psm-migas psm-migas-cabecera" aria-label="Ruta">
+                            <a href="./home.html" aria-label="Inicio"><span class="material-symbols-rounded">home</span></a>
+                            <span class="material-symbols-rounded">chevron_right</span>
+                            <a href="./cig.html">Complementario Cigna</a>
+                            <span class="material-symbols-rounded">chevron_right</span>
+                            <a href="./cig_aplicaciones.html">Aplicaciones</a>
+                            <span class="material-symbols-rounded">chevron_right</span>
+                            <span class="actual" id="fMiga">Aplicación</span>
+                        </nav>
+                    </div>
+                    <div class="header__welcome__inf">
+                        <p>Hola, <span class="nombre-usuario">Usuario</span></p>
+                        <div class="user-menu">
+                            <button class="user-profile-btn" onclick="toggleUserMenu()">
+                                <img src="https://ui-avatars.com/api/?name=Usuario&background=667eea&color=fff&size=40" alt="Usuario" class="user-avatar">
+                                <span class="material-symbols-rounded dropdown-icon">expand_more</span>
+                            </button>
+                            <div class="user-dropdown" id="userDropdown">
+                                <div class="user-dropdown-header">
+                                    <div class="user-info">
+                                        <strong id="userName">Usuario</strong>
+                                        <small id="userEmail">usuario@ejemplo.com</small>
+                                    </div>
+                                </div>
+                                <div class="user-dropdown-divider"></div>
+                                <button class="dropdown-item">
+                                    <span class="material-symbols-rounded">person</span>
+                                    Mi Perfil
+                                </button>
+                                <button class="dropdown-item">
+                                    <span class="material-symbols-rounded">settings</span>
+                                    Configuración
+                                </button>
+                                <div class="user-dropdown-divider"></div>
+                                <button class="dropdown-item danger" onclick="cerrarSesion()">
+                                    <span class="material-symbols-rounded">logout</span>
+                                    Cerrar Sesión
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </header>
+
+            <main class="psm-pagina" id="psmFicha">
+
+                <div class="psm-ficha-cargando" id="fCargando"><span class="material-symbols-rounded psm-girando">progress_activity</span>Cargando aplicación...</div>
+                <div class="psm-ficha-vacia" id="fNoExiste" hidden>
+                    <span class="material-symbols-rounded">search_off</span>
+                    <h2>No se encontró la aplicación</h2>
+                    <a class="psm-btn psm-btn-primario" href="./cig_aplicaciones.html"><span class="material-symbols-rounded">arrow_back</span>Volver a Aplicaciones Cigna</a>
+                </div>
+
+                <div id="fContenido" hidden>
+                    <div class="psm-tarjeta psm-ficha-cabecera">
+                        <a class="psm-btn psm-btn-contorno" href="./cig_aplicaciones.html">
+                            <span class="material-symbols-rounded">arrow_back</span>Volver a Aplicaciones Cigna
+                        </a>
+                        <div class="psm-ficha-titulo">
+                            <span class="material-symbols-rounded psm-ficha-escudo">health_and_safety</span>
+                            <h1 id="fNombre"></h1>
+                            <span class="psm-insignia plan psm-ficha-numero" id="fNumero"></span>
+                            <span id="fEstado"></span>
+                            <span class="psm-insignia suspendida" id="fArchivada" hidden><span class="material-symbols-rounded">inventory_2</span>Archivada</span>
+                        </div>
+                        <span class="psm-guardado" id="fGuardado" data-estado="ok">
+                            <span class="material-symbols-rounded">cloud_done</span><span>Todos los cambios guardados</span>
+                        </span>
+                        <button type="button" class="psm-btn psm-btn-ambar" id="fArchivar" hidden>
+                            <span class="material-symbols-rounded">archive</span><span>Archivar</span>
+                        </button>
+                    </div>
+
+                    <nav class="psm-tarjeta psm-pestanas" id="fPestanas" role="tablist" aria-label="Secciones de la aplicación">
+                        <button type="button" role="tab" data-tab="general"><span class="material-symbols-rounded">person</span>Información general</button>
+                        <button type="button" role="tab" data-tab="planes"><span class="material-symbols-rounded">medical_services</span>Planes<span class="psm-cuenta" data-cuenta="planes"></span></button>
+                        <button type="button" role="tab" data-tab="dependientes"><span class="material-symbols-rounded">family_restroom</span>Dependientes<span class="psm-cuenta" data-cuenta="dependientes"></span></button>
+                        <button type="button" role="tab" data-tab="seguimiento"><span class="material-symbols-rounded">event_note</span>Estado y seguimiento</button>
+                        <button type="button" role="tab" data-tab="pago"><span class="material-symbols-rounded">credit_card</span>Método de pago</button>
+                        <button type="button" role="tab" data-tab="documentos" data-permiso="cig_ver_documentos"><span class="material-symbols-rounded">folder</span>Documentos<span class="psm-cuenta" data-cuenta="documentos"></span></button>
+                        <button type="button" role="tab" data-tab="notas"><span class="material-symbols-rounded">sticky_note_2</span>Notas<span class="psm-cuenta" data-cuenta="notas"></span></button>
+                        <button type="button" role="tab" data-tab="historial" data-permiso="cig_ver_historial"><span class="material-symbols-rounded">history</span>Historial<span class="psm-cuenta" data-cuenta="historial"></span></button>
+                    </nav>
+
+                    <!-- ============================== Información general -->
+                    <div class="psm-panel-ficha" data-panel="general" role="tabpanel">
+
+                        <section class="psm-tarjeta psm-paso abierto" data-seccion="personal">
+                            <button type="button" class="psm-paso-cabecera" aria-expanded="true">
+                                <span class="psm-paso-icono"><span class="material-symbols-rounded">person</span></span>
+                                <span class="psm-paso-nombre">Datos personales</span>
+                                <span class="material-symbols-rounded psm-paso-flecha">expand_more</span>
+                            </button>
+                            <div class="psm-paso-cuerpo">
+                                <div class="psm-rejilla">
+                                    <div class="psm-campo">
+                                        <label for="fFechaRegistro">Fecha de registro</label>
+                                        <div class="psm-input-icono"><input type="text" id="fFechaRegistro" class="psm-input" readonly tabindex="-1"><span class="material-symbols-rounded">lock</span></div>
+                                    </div>
+                                    <div class="psm-campo">
+                                        <label for="fAplicantes">Aplicantes</label>
+                                        <input type="text" id="fAplicantes" class="psm-input" readonly tabindex="-1">
+                                    </div>
+                                    <div class="psm-campo">
+                                        <label for="fPortal">Portal<span class="req">*</span></label>
+                                        <select id="fPortal" class="psm-select" data-tabla="poliza" data-col="portal"></select>
+                                        <span class="psm-error"></span>
+                                    </div>
+                                    <div class="psm-campo">
+                                        <label for="fOperador">Operador<span class="req">*</span></label>
+                                        <select id="fOperador" class="psm-select" data-tabla="poliza" data-col="operador_id"></select>
+                                        <span class="psm-error"></span>
+                                    </div>
+                                    <div class="psm-campo">
+                                        <label for="fNombres">Nombres<span class="req">*</span></label>
+                                        <input type="text" id="fNombres" class="psm-input" maxlength="80" data-tabla="cliente" data-col="nombres" autocomplete="off">
+                                        <span class="psm-error"></span>
+                                    </div>
+                                    <div class="psm-campo">
+                                        <label for="fApellidos">Apellidos<span class="req">*</span></label>
+                                        <input type="text" id="fApellidos" class="psm-input" maxlength="80" data-tabla="cliente" data-col="apellidos" autocomplete="off">
+                                        <span class="psm-error"></span>
+                                    </div>
+                                    <div class="psm-campo">
+                                        <label for="fGenero">Género<span class="req">*</span></label>
+                                        <select id="fGenero" class="psm-select" data-tabla="cliente" data-col="genero">
+                                            <option value="Masculino">Masculino</option>
+                                            <option value="Femenino">Femenino</option>
+                                        </select>
+                                    </div>
+                                    <div class="psm-campo">
+                                        <label for="fEmail">Correo electrónico<span class="req">*</span></label>
+                                        <input type="email" id="fEmail" class="psm-input" maxlength="120" data-tabla="cliente" data-col="email" autocomplete="off">
+                                        <span class="psm-error"></span>
+                                    </div>
+                                    <div class="psm-campo">
+                                        <label for="fTelefono1">Teléfono 1<span class="req">*</span></label>
+                                        <input type="tel" id="fTelefono1" class="psm-input" data-mascara="telefono" placeholder="(XXX) XXX-XXXX" data-tabla="cliente" data-col="telefono1" autocomplete="off">
+                                        <span class="psm-error"></span>
+                                    </div>
+                                    <div class="psm-campo">
+                                        <label for="fTelefono2">Teléfono 2</label>
+                                        <input type="tel" id="fTelefono2" class="psm-input" data-mascara="telefono" placeholder="(XXX) XXX-XXXX" data-tabla="cliente" data-col="telefono2" autocomplete="off">
+                                        <span class="psm-error"></span>
+                                    </div>
+                                    <div class="psm-campo">
+                                        <label for="fFechaNacimiento">Fecha de nacimiento<span class="req">*</span></label>
+                                        <input type="date" id="fFechaNacimiento" class="psm-input" data-tabla="cliente" data-col="fecha_nacimiento">
+                                        <span class="psm-error"></span>
+                                    </div>
+                                    <div class="psm-campo">
+                                        <label for="fEstadoMigratorio">Estado migratorio<span class="req">*</span></label>
+                                        <select id="fEstadoMigratorio" class="psm-select" data-tabla="cliente" data-col="estado_migratorio" data-lista="migratorio"></select>
+                                    </div>
+                                    <div class="psm-campo">
+                                        <label>SSN</label>
+                                        <div class="psm-sensible-campo" data-sensible="ssn"></div>
+                                    </div>
+                                    <div class="psm-campo">
+                                        <label>ID / documento</label>
+                                        <div class="psm-sensible-campo" data-sensible="documento_id"></div>
+                                    </div>
+                                    <div class="psm-campo">
+                                        <label for="fIngresos">Ingresos anuales (USD)</label>
+                                        <input type="text" id="fIngresos" class="psm-input" inputmode="decimal" data-mascara="dinero" data-tabla="cliente" data-col="ingresos">
+                                        <span class="psm-error"></span>
+                                    </div>
+                                    <div class="psm-campo">
+                                        <label for="nacionalidad">Nacionalidad</label>
+                                        <input type="text" id="nacionalidad" class="psm-input" data-tabla="cliente" data-col="nacionalidad" autocomplete="off">
+                                    </div>
+                                    <div class="psm-campo">
+                                        <label for="fIdioma">Idioma preferido</label>
+                                        <select id="fIdioma" class="psm-select" data-tabla="cliente" data-col="idioma">
+                                            <option value="">Sin definir</option>
+                                            <option value="es">Español</option>
+                                            <option value="en">Inglés</option>
+                                        </select>
+                                    </div>
+                                </div>
+                            </div>
+                        </section>
+
+                        <section class="psm-tarjeta psm-paso" data-seccion="direccion">
+                            <button type="button" class="psm-paso-cabecera" aria-expanded="false">
+                                <span class="psm-paso-icono"><span class="material-symbols-rounded">home</span></span>
+                                <span class="psm-paso-nombre">Dirección</span>
+                                <span class="material-symbols-rounded psm-paso-flecha">expand_more</span>
+                            </button>
+                            <div class="psm-paso-cuerpo">
+                                <div class="psm-rejilla">
+                                    <div class="psm-campo psm-ancho-2">
+                                        <label for="direccion">Dirección<span class="req">*</span></label>
+                                        <input type="text" id="direccion" class="psm-input" maxlength="160" data-tabla="cliente" data-col="direccion" autocomplete="off">
+                                        <span class="psm-error"></span>
+                                    </div>
+                                    <div class="psm-campo">
+                                        <label for="casaApartamento">Casa / apartamento</label>
+                                        <input type="text" id="casaApartamento" class="psm-input" maxlength="40" data-tabla="cliente" data-col="casa_apartamento">
+                                    </div>
+                                    <div class="psm-campo">
+                                        <label for="ciudad">Ciudad<span class="req">*</span></label>
+                                        <input type="text" id="ciudad" class="psm-input" maxlength="80" data-tabla="cliente" data-col="ciudad">
+                                        <span class="psm-error"></span>
+                                    </div>
+                                    <div class="psm-campo">
+                                        <label for="condado">Condado<span class="req">*</span></label>
+                                        <input type="text" id="condado" class="psm-input" maxlength="80" data-tabla="cliente" data-col="condado">
+                                        <span class="psm-error"></span>
+                                    </div>
+                                    <div class="psm-campo">
+                                        <label for="estado">Estado<span class="req">*</span></label>
+                                        <select id="estado" class="psm-select" data-tabla="cliente" data-col="estado">
+                                            <option value="Alabama">Alabama (AL)</option>
+                                            <option value="Arizona">Arizona (AZ)</option>
+                                            <option value="Arkansas">Arkansas (AR)</option>
+                                            <option value="Florida">Florida (FL)</option>
+                                            <option value="Georgia">Georgia (GA)</option>
+                                            <option value="Illinois">Illinois (IL)</option>
+                                            <option value="Indiana">Indiana (IN)</option>
+                                            <option value="Kansas">Kansas (KS)</option>
+                                            <option value="Louisiana">Louisiana (LA)</option>
+                                            <option value="Michigan">Michigan (MI)</option>
+                                            <option value="Missouri">Missouri (MO)</option>
+                                            <option value="Mississippi">Mississippi (MS)</option>
+                                            <option value="Maryland">Maryland (MD)</option>
+                                            <option value="North Carolina">North Carolina (NC)</option>
+                                            <option value="New Jersey">New Jersey (NJ)</option>
+                                            <option value="Ohio">Ohio (OH)</option>
+                                            <option value="Oklahoma">Oklahoma (OK)</option>
+                                            <option value="Pennsylvania">Pennsylvania (PA)</option>
+                                            <option value="South Carolina">South Carolina (SC)</option>
+                                            <option value="Tennessee">Tennessee (TN)</option>
+                                            <option value="Texas">Texas (TX)</option>
+                                            <option value="Utah">Utah (UT)</option>
+                                            <option value="Virginia">Virginia (VA)</option>
+                                        </select>
+                                    </div>
+                                    <div class="psm-campo">
+                                        <label for="codigoPostal">Código postal<span class="req">*</span></label>
+                                        <input type="text" id="codigoPostal" class="psm-input" inputmode="numeric" maxlength="5" data-tabla="cliente" data-col="codigo_postal">
+                                        <span class="psm-error"></span>
+                                    </div>
+                                    <div class="psm-campo">
+                                        <label for="fPoBox">PO Box</label>
+                                        <label class="psm-check psm-check-pequeno"><input type="checkbox" id="fTienePoBox"><span>Tiene PO Box</span></label>
+                                        <input type="text" id="fPoBox" class="psm-input" maxlength="40" placeholder="PO Box" hidden>
+                                        <span class="psm-error"></span>
+                                    </div>
+                                </div>
+                            </div>
+                        </section>
+
+                        <section class="psm-tarjeta psm-paso" data-seccion="plan">
+                            <button type="button" class="psm-paso-cabecera" aria-expanded="false">
+                                <span class="psm-paso-icono"><span class="material-symbols-rounded">description</span></span>
+                                <span class="psm-paso-nombre">Información de la aplicación</span>
+                                <span class="material-symbols-rounded psm-paso-flecha">expand_more</span>
+                            </button>
+                            <div class="psm-paso-cuerpo">
+                                <div class="psm-rejilla">
+                                    <div class="psm-campo">
+                                        <label for="fMensualidad">Mensualidad (suma de planes)</label>
+                                        <input type="text" id="fMensualidad" class="psm-input" readonly tabindex="-1">
+                                    </div>
+                                    <div class="psm-campo">
+                                        <label for="fFechaInicio">Fecha de inicio<span class="req">*</span></label>
+                                        <input type="date" id="fFechaInicio" class="psm-input" data-tabla="poliza" data-col="fecha_inicio">
+                                        <span class="psm-error"></span>
+                                    </div>
+                                    <div class="psm-campo">
+                                        <label for="fFechaEfectividad">Fecha de efectividad</label>
+                                        <input type="date" id="fFechaEfectividad" class="psm-input" data-tabla="poliza" data-col="fecha_efectividad">
+                                        <span class="psm-error"></span>
+                                    </div>
+                                    <div class="psm-campo">
+                                        <label for="fFechaFin">Fecha de fin</label>
+                                        <input type="date" id="fFechaFin" class="psm-input" data-tabla="poliza" data-col="fecha_fin">
+                                        <span class="psm-error"></span>
+                                    </div>
+                                    <div class="psm-campo">
+                                        <label for="fMemberId">Member ID</label>
+                                        <input type="text" id="fMemberId" class="psm-input" maxlength="40" data-tabla="poliza" data-col="member_id" autocomplete="off">
+                                    </div>
+                                    <div class="psm-campo">
+                                        <label for="fVentaPor">Venta realizada por<span class="req">*</span></label>
+                                        <select id="fVentaPor" class="psm-select" data-tabla="poliza" data-col="venta_realizada_por_id"></select>
+                                    </div>
+                                    <div class="psm-campo">
+                                        <label for="fAgente">Agente 3.5</label>
+                                        <select id="fAgente" class="psm-select" data-tabla="poliza" data-col="agente_nombre">
+                                            <option value="">Sin asignar</option>
+                                            <option value="Benigno Aquino Reyes - 21344017">Benigno Aquino Reyes - 21344017</option>
+                                            <option value="Cristofer Nuñez - 19587961">Cristofer Nuñez - 19587961</option>
+                                            <option value="Hernando Fernandez - 12874774">Hernando Fernandez - 12874774</option>
+                                            <option value="Nairy Martinez Jaquez - 21057385">Nairy Martinez Jaquez - 21057385</option>
+                                            <option value="Leslie Lopez - 20464969">Leslie Lopez - 20464969</option>
+                                            <option value="Mari Carmen Mejia Suero - 21283514">Mari Carmen Mejia Suero - 21283514</option>
+                                            <option value="Joel Nieves - 19952518">Joel Nieves - 19952518</option>
+                                            <option value="Sebastian Guichardo - 20497412">Sebastian Guichardo - 20497412</option>
+                                            <option value="Steven Hernandez - 18972872">Steven Hernandez - 18972872</option>
+                                            <option value="Jose Nicolas Ramirez - 20533134">Jose Nicolas Ramirez - 20533134</option>
+                                            <option value="Rafael Martinez - 4079217499">Rafael Martinez - 4079217499</option>
+                                            <option value="Wildeiby Castillo - 20497356">Wildeiby Castillo - 20497356</option>
+                                        </select>
+                                    </div>
+                                    <div class="psm-campo">
+                                        <label for="fEnlace">Enlace del portal</label>
+                                        <div class="psm-input-boton">
+                                            <input type="url" id="fEnlace" class="psm-input" maxlength="400" placeholder="https://" data-tabla="poliza" data-col="enlace_portal" autocomplete="off">
+                                            <a class="psm-btn psm-btn-icono" id="fAbrirEnlace" target="_blank" rel="noopener noreferrer" aria-label="Abrir enlace del portal" title="Abrir enlace" hidden><span class="material-symbols-rounded">open_in_new</span></a>
+                                        </div>
+                                        <span class="psm-error"></span>
+                                    </div>
+                                    <div class="psm-campo">
+                                        <label>Clave de seguridad</label>
+                                        <div class="psm-sensible-campo" data-sensible="clave_seguridad"></div>
+                                    </div>
+                                </div>
+                            </div>
+                        </section>
+
+                    </div>
+
+                    <!-- ============================== Planes (cig_aplicacion_planes.js) -->
+                    <div class="psm-panel-ficha" data-panel="planes" role="tabpanel" hidden>
+                        <div class="psm-tarjeta psm-tarjeta-cuerpo">
+                            <div class="psm-panel-titulo">
+                                <h2><span class="material-symbols-rounded">medical_services</span>Planes de la aplicación</h2>
+                                <span class="cig-ficha-total">Mensualidad <strong id="fPlanesTotal">$0.00</strong></span>
+                            </div>
+                            <div class="cig-ficha-planes" id="fPlanes"></div>
+                        </div>
+                    </div>
+
+                    <!-- ============================== Dependientes -->
+                    <div class="psm-panel-ficha" data-panel="dependientes" role="tabpanel" hidden>
+                        <div class="psm-tarjeta psm-tarjeta-cuerpo">
+                            <div class="psm-panel-titulo">
+                                <h2><span class="material-symbols-rounded">family_restroom</span>Dependientes</h2>
+                                <button type="button" class="psm-btn psm-btn-primario" id="fAgregarDep" hidden><span class="material-symbols-rounded">person_add</span>Agregar dependiente</button>
+                            </div>
+                            <div class="psm-dependientes" id="fDependientes"></div>
+                            <div class="psm-vacio" id="fDepVacio" hidden><span class="material-symbols-rounded">group_off</span>Sin dependientes</div>
+                        </div>
+                    </div>
+
+                    <!-- ============================== Estado y seguimiento -->
+                    <div class="psm-panel-ficha" data-panel="seguimiento" role="tabpanel" hidden>
+                        <div class="psm-ficha-columnas">
+                            <div class="psm-ficha-col">
+                                <section class="psm-tarjeta psm-tarjeta-cuerpo">
+                                    <div class="psm-panel-titulo"><h2><span class="material-symbols-rounded">flag</span>Estado de la aplicación</h2></div>
+                                    <div class="psm-estado-actual" id="fEstadoActual"></div>
+                                    <div class="psm-estado-acciones" id="fEstadoAcciones"></div>
+                                    <div class="psm-linea-tiempo" id="fEstadoLinea"></div>
+                                </section>
+                                <section class="psm-tarjeta psm-tarjeta-cuerpo">
+                                    <div class="psm-panel-titulo"><h2><span class="material-symbols-rounded">event_upcoming</span>Próximo seguimiento</h2></div>
+                                    <div id="fProximo"></div>
+                                </section>
+                            </div>
+                            <section class="psm-tarjeta psm-ficha-col-ancha">
+                                <div class="psm-panel-titulo psm-panel-titulo-relleno">
+                                    <h2><span class="material-symbols-rounded">event_note</span>Seguimientos</h2>
+                                    <button type="button" class="psm-btn psm-btn-primario" id="fNuevoSeg" hidden><span class="material-symbols-rounded">add</span>Nuevo seguimiento</button>
+                                </div>
+                                <div class="psm-tabla-envoltura">
+                                    <table class="psm-tabla psm-tabla-ficha">
+                                        <thead><tr><th>Fecha</th><th>Responsable</th><th>Canal</th><th>Motivo</th><th>Detalle</th><th>Estado</th><th></th></tr></thead>
+                                        <tbody id="fSeguimientos"></tbody>
+                                    </table>
+                                </div>
+                            </section>
+                        </div>
+                    </div>
+
+                    <!-- ============================== Método de pago (cig_aplicacion_pagos.js) -->
+                    <div class="psm-panel-ficha" data-panel="pago" role="tabpanel" hidden>
+                        <div class="psm-ficha-columnas psm-columnas-pago">
+                            <section class="psm-tarjeta psm-tarjeta-cuerpo">
+                                <div class="psm-panel-titulo">
+                                    <h2><span class="material-symbols-rounded">credit_card</span>Método de pago</h2>
+                                    <div class="psm-acciones">
+                                        <button type="button" class="psm-btn psm-btn-peligro" id="fPagoDesactivar" hidden><span class="material-symbols-rounded">block</span>Desactivar</button>
+                                        <button type="button" class="psm-btn psm-btn-primario" id="fPagoCambiar" hidden><span class="material-symbols-rounded">edit</span><span>Registrar método</span></button>
+                                    </div>
+                                </div>
+                                <div id="fMetodo"></div>
+                            </section>
+                            <section class="psm-tarjeta">
+                                <div class="psm-panel-titulo psm-panel-titulo-relleno">
+                                    <h2><span class="material-symbols-rounded">receipt_long</span>Pagos mensuales</h2>
+                                    <span class="psm-insignia plan" id="fPagadoHasta"></span>
+                                </div>
+                                <div class="psm-tabla-envoltura">
+                                    <table class="psm-tabla psm-tabla-ficha">
+                                        <thead><tr><th>Mes</th><th>Monto</th><th>Estado</th><th>Registrado por</th></tr></thead>
+                                        <tbody id="fPagos"></tbody>
+                                    </table>
+                                </div>
+                            </section>
+                        </div>
+                    </div>
+
+                    <!-- ============================== Documentos (cig_aplicacion_documentos.js) -->
+                    <div class="psm-panel-ficha" data-panel="documentos" role="tabpanel" hidden>
+                        <label class="psm-soltar" id="fSoltar" tabindex="0" hidden>
+                            <input type="file" id="fArchivo" multiple hidden>
+                            <span class="material-symbols-rounded">cloud_upload</span>
+                            <span><strong>Arrastra archivos aquí</strong> o haz clic para seleccionar · también puedes pegar con Ctrl + V</span>
+                        </label>
+                        <div class="psm-cargas" id="fCargas"></div>
+                        <div class="psm-docs-barra">
+                            <select id="fDocTipo" class="psm-select psm-select-filtro" aria-label="Tipo de documento"></select>
+                            <div class="psm-buscar">
+                                <span class="material-symbols-rounded">search</span>
+                                <input type="search" id="fDocBuscar" class="psm-input" placeholder="Buscar documento..." autocomplete="off">
+                            </div>
+                            <span class="psm-ruta" id="fDocRuta"><span class="material-symbols-rounded">folder_open</span><span></span></span>
+                        </div>
+                        <div class="psm-docs" id="fDocs"></div>
+                        <div class="psm-vacio" id="fDocsVacio" hidden><span class="material-symbols-rounded">folder_off</span>Sin documentos</div>
+                    </div>
+
+                    <!-- ============================== Notas -->
+                    <div class="psm-panel-ficha" data-panel="notas" role="tabpanel" hidden>
+                        <div class="psm-tarjeta psm-tarjeta-cuerpo">
+                            <form class="psm-nota-nueva" id="fNotaForm">
+                                <textarea id="fNotaTexto" class="psm-textarea" rows="3" maxlength="2000" placeholder="Escribe una nota..." aria-label="Nueva nota"></textarea>
+                                <div class="psm-nota-nueva-pie">
+                                    <label class="psm-check"><input type="checkbox" id="fNotaFijar"><span>Fijar</span></label>
+                                    <button type="submit" class="psm-btn psm-btn-primario" id="fNotaAgregar"><span class="material-symbols-rounded">add_comment</span>Agregar nota</button>
+                                </div>
+                            </form>
+                            <div class="psm-notas" id="fNotas"></div>
+                            <div class="psm-vacio" id="fNotasVacio" hidden><span class="material-symbols-rounded">speaker_notes_off</span>Sin notas</div>
+                        </div>
+                    </div>
+
+                    <!-- ============================== Historial -->
+                    <div class="psm-panel-ficha" data-panel="historial" role="tabpanel" hidden>
+                        <div class="psm-tarjeta">
+                            <div class="psm-historial-filtros">
+                                <select id="fHisCampo" class="psm-select psm-select-filtro" aria-label="Campo"></select>
+                                <select id="fHisUsuario" class="psm-select psm-select-filtro" aria-label="Usuario"></select>
+                                <div class="psm-rango-fechas">
+                                    <input type="date" id="fHisDesde" class="psm-input" aria-label="Desde">
+                                    <span>a</span>
+                                    <input type="date" id="fHisHasta" class="psm-input" aria-label="Hasta">
+                                </div>
+                            </div>
+                            <div class="psm-tabla-envoltura">
+                                <table class="psm-tabla psm-tabla-ficha">
+                                    <thead><tr><th>Fecha</th><th>Sección</th><th>Campo</th><th>Valor anterior</th><th>Valor nuevo</th><th>Usuario</th></tr></thead>
+                                    <tbody id="fHistorial"></tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <!-- Cambio de estado -->
+    <div class="psm-modal" id="fModalEstado" hidden>
+        <form class="psm-modal-caja psm-modal-chica" id="fFormEstado" role="dialog" aria-modal="true" aria-labelledby="fEstadoTitulo" novalidate>
+            <div class="psm-modal-cabecera">
+                <h2 id="fEstadoTitulo">Cambiar estado</h2>
+                <button type="button" class="psm-btn psm-btn-icono" data-cerrar aria-label="Cerrar"><span class="material-symbols-rounded">close</span></button>
+            </div>
+            <div class="psm-modal-cuerpo">
+                <p class="psm-modal-sub" id="fEstadoCambio"></p>
+                <div class="psm-campo" id="fCampoMotivo">
+                    <label for="fMotivo">Motivo<span class="req">*</span></label>
+                    <select id="fMotivo" class="psm-select">
+                        <option value="">Selecciona...</option>
+                        <option value="pago_declinado">Pago declinado</option>
+                        <option value="solicitud_cliente">Solicitud del cliente</option>
+                        <option value="otro">Otro</option>
+                    </select>
+                    <span class="psm-error"></span>
+                </div>
+                <div class="psm-campo" id="fCampoDetalle">
+                    <label for="fMotivoDetalle">Detalle<span class="req" id="fDetalleReq">*</span></label>
+                    <textarea id="fMotivoDetalle" class="psm-textarea" rows="2" maxlength="500"></textarea>
+                    <span class="psm-error"></span>
+                </div>
+            </div>
+            <div class="psm-modal-pie">
+                <button type="button" class="psm-btn" data-cerrar>Cancelar</button>
+                <button type="submit" class="psm-btn psm-btn-primario" id="fEstadoGuardar">Confirmar</button>
+            </div>
+        </form>
+    </div>
+
+    <!-- Seguimiento -->
+    <div class="psm-modal" id="fModalSeg" hidden>
+        <form class="psm-modal-caja psm-modal-chica" id="fFormSeg" role="dialog" aria-modal="true" aria-labelledby="fSegTitulo" novalidate>
+            <div class="psm-modal-cabecera">
+                <h2 id="fSegTitulo">Nuevo seguimiento</h2>
+                <button type="button" class="psm-btn psm-btn-icono" data-cerrar aria-label="Cerrar"><span class="material-symbols-rounded">close</span></button>
+            </div>
+            <div class="psm-modal-cuerpo">
+                <div class="psm-rejilla psm-rejilla-2">
+                    <div class="psm-campo">
+                        <label for="fSegFecha">Fecha y hora<span class="req">*</span></label>
+                        <input type="datetime-local" id="fSegFecha" class="psm-input">
+                        <span class="psm-error"></span>
+                    </div>
+                    <div class="psm-campo">
+                        <label for="fSegResponsable">Responsable<span class="req">*</span></label>
+                        <select id="fSegResponsable" class="psm-select"></select>
+                        <span class="psm-error"></span>
+                    </div>
+                    <div class="psm-campo">
+                        <label for="fSegCanal">Canal<span class="req">*</span></label>
+                        <select id="fSegCanal" class="psm-select">
+                            <option value="">Selecciona...</option>
+                            <option value="Teléfono">Teléfono</option>
+                            <option value="Correo electrónico">Correo electrónico</option>
+                            <option value="Whatsapp">WhatsApp</option>
+                            <option value="SMS">SMS</option>
+                            <option value="WhatsApp Amarillo">WhatsApp Amarillo</option>
+                            <option value="SMS Amarillo">SMS Amarillo</option>
+                            <option value="WhatsApp Azul">WhatsApp Azul</option>
+                            <option value="SMS Azul">SMS Azul</option>
+                            <option value="WhatsApp Lila">WhatsApp Lila</option>
+                            <option value="SMS Lila">SMS Lila</option>
+                            <option value="WhatsApp Negro">WhatsApp Negro</option>
+                            <option value="SMS Negro">SMS Negro</option>
+                            <option value="WhatsApp Rosado">WhatsApp Rosado</option>
+                            <option value="SMS Rosado">SMS Rosado</option>
+                            <option value="Dante 1">Dante 1</option>
+                            <option value="Dante 2">Dante 2</option>
+                            <option value="Isabel">Isabel</option>
+                            <option value="Flaquito 1">Flaquito 1</option>
+                            <option value="Letras Rojas">Letras Rojas</option>
+                            <option value="MM">MM</option>
+                        </select>
+                        <span class="psm-error"></span>
+                    </div>
+                    <div class="psm-campo">
+                        <label for="fSegMotivo">Motivo<span class="req">*</span></label>
+                        <select id="fSegMotivo" class="psm-select"></select>
+                        <span class="psm-error"></span>
+                    </div>
+                    <div class="psm-campo psm-ancho-2">
+                        <label for="fSegDetalle">Detalle</label>
+                        <textarea id="fSegDetalle" class="psm-textarea" rows="3" maxlength="1000"></textarea>
+                    </div>
+                    <div class="psm-campo">
+                        <label for="fSegEstado">Estado<span class="req">*</span></label>
+                        <select id="fSegEstado" class="psm-select"></select>
+                    </div>
+                </div>
+            </div>
+            <div class="psm-modal-pie">
+                <button type="button" class="psm-btn" data-cerrar>Cancelar</button>
+                <button type="submit" class="psm-btn psm-btn-primario" id="fSegGuardar">Guardar</button>
+            </div>
+        </form>
+    </div>
+
+    <!-- Dato sensible (SSN, documento, clave) -->
+    <div class="psm-modal" id="fModalSensible" hidden>
+        <form class="psm-modal-caja psm-modal-chica" id="fFormSensible" role="dialog" aria-modal="true" aria-labelledby="fSensibleTitulo" novalidate>
+            <div class="psm-modal-cabecera">
+                <h2 id="fSensibleTitulo"></h2>
+                <button type="button" class="psm-btn psm-btn-icono" data-cerrar aria-label="Cerrar"><span class="material-symbols-rounded">close</span></button>
+            </div>
+            <div class="psm-modal-cuerpo">
+                <div class="psm-campo">
+                    <label for="fSensibleValor" id="fSensibleEtiqueta"></label>
+                    <input type="text" id="fSensibleValor" class="psm-input" autocomplete="off">
+                    <label class="psm-check psm-check-pequeno" id="fSensibleQuitarCaja"><input type="checkbox" id="fSensibleQuitar"><span id="fSensibleQuitarTexto"></span></label>
+                    <span class="psm-error"></span>
+                </div>
+            </div>
+            <div class="psm-modal-pie">
+                <button type="button" class="psm-btn" data-cerrar>Cancelar</button>
+                <button type="submit" class="psm-btn psm-btn-primario">Guardar</button>
+            </div>
+        </form>
+    </div>
+
+    <!-- Método de pago -->
+    <div class="psm-modal" id="fModalPago" hidden>
+        <form class="psm-modal-caja psm-modal-mediana" id="fFormPago" role="dialog" aria-modal="true" aria-labelledby="fPagoTitulo" novalidate>
+            <div class="psm-modal-cabecera">
+                <h2 id="fPagoTitulo">Método de pago</h2>
+                <button type="button" class="psm-btn psm-btn-icono" data-cerrar aria-label="Cerrar"><span class="material-symbols-rounded">close</span></button>
+            </div>
+            <div class="psm-modal-cuerpo">
+                <div class="psm-opciones" id="fMpTipos" role="radiogroup" aria-label="Tipo de método">
+                    <label class="psm-opcion"><input type="radio" name="fMpTipo" value="tarjeta"><span>Tarjeta</span></label>
+                    <label class="psm-opcion"><input type="radio" name="fMpTipo" value="cuenta_bancaria"><span>Cuenta bancaria</span></label>
+                    <label class="psm-opcion"><input type="radio" name="fMpTipo" value="manual"><span>Pago manual</span></label>
+                </div>
+                <div class="psm-rejilla psm-rejilla-3">
+                    <div class="psm-campo psm-mp" data-mp="comun">
+                        <label for="fMpTitular">Titular<span class="req">*</span></label>
+                        <input type="text" id="fMpTitular" class="psm-input" maxlength="120" autocomplete="off">
+                        <span class="psm-error"></span>
+                    </div>
+                    <div class="psm-campo psm-mp" data-mp="tarjeta">
+                        <label for="fMpTarjetaTipo">Tipo de tarjeta<span class="req">*</span></label>
+                        <select id="fMpTarjetaTipo" class="psm-select">
+                            <option value="">Selecciona...</option>
+                            <option value="Visa">Visa</option>
+                            <option value="Mastercard">Mastercard</option>
+                            <option value="American Express">American Express</option>
+                            <option value="Discover">Discover</option>
+                        </select>
+                        <span class="psm-error"></span>
+                    </div>
+                    <div class="psm-campo psm-mp" data-mp="tarjeta">
+                        <label for="fMpTarjetaNumero">Número de tarjeta<span class="req">*</span></label>
+                        <input type="text" id="fMpTarjetaNumero" class="psm-input" data-mascara="tarjeta" inputmode="numeric" autocomplete="off">
+                        <span class="psm-error"></span>
+                    </div>
+                    <div class="psm-campo psm-mp" data-mp="tarjeta">
+                        <label for="fMpVence">Vencimiento<span class="req">*</span></label>
+                        <input type="text" id="fMpVence" class="psm-input" data-mascara="vencimiento" inputmode="numeric" placeholder="MM/AA" autocomplete="off">
+                        <span class="psm-error"></span>
+                    </div>
+                    <div class="psm-campo psm-mp" data-mp="tarjeta">
+                        <label for="fMpCvv">CVV<span class="req">*</span></label>
+                        <input type="password" id="fMpCvv" class="psm-input" inputmode="numeric" maxlength="4" autocomplete="off">
+                        <span class="psm-error"></span>
+                    </div>
+                    <div class="psm-campo psm-mp" data-mp="cuenta_bancaria">
+                        <label for="fMpBanco">Banco<span class="req">*</span></label>
+                        <input type="text" id="fMpBanco" class="psm-input" maxlength="80" autocomplete="off">
+                        <span class="psm-error"></span>
+                    </div>
+                    <div class="psm-campo psm-mp" data-mp="cuenta_bancaria">
+                        <label for="fMpRuta">Número de ruta<span class="req">*</span></label>
+                        <input type="text" id="fMpRuta" class="psm-input" data-mascara="numero" inputmode="numeric" maxlength="9" autocomplete="off">
+                        <span class="psm-error"></span>
+                    </div>
+                    <div class="psm-campo psm-mp" data-mp="cuenta_bancaria">
+                        <label for="fMpCuenta">Número de cuenta<span class="req">*</span></label>
+                        <input type="text" id="fMpCuenta" class="psm-input" data-mascara="numero" inputmode="numeric" maxlength="17" autocomplete="off">
+                        <span class="psm-error"></span>
+                    </div>
+                    <div class="psm-campo psm-mp" data-mp="cuenta_bancaria">
+                        <label for="fMpTipoCuenta">Tipo de cuenta<span class="req">*</span></label>
+                        <select id="fMpTipoCuenta" class="psm-select">
+                            <option value="">Selecciona...</option>
+                            <option value="corriente">Corriente</option>
+                            <option value="ahorros">Ahorros</option>
+                        </select>
+                        <span class="psm-error"></span>
+                    </div>
+                    <div class="psm-campo psm-mp" data-mp="comun">
+                        <label for="fMpDia">Día de cobro<span class="req">*</span></label>
+                        <input type="text" id="fMpDia" class="psm-input" data-mascara="numero" inputmode="numeric" maxlength="2" placeholder="1 - 31">
+                        <span class="psm-error"></span>
+                    </div>
+                    <div class="psm-campo psm-mp psm-ancho-2" data-mp="comun">
+                        <label>Dirección de facturación</label>
+                        <label class="psm-check psm-check-pequeno"><input type="checkbox" id="fMpMisma" checked><span>Igual a la residencial</span></label>
+                        <input type="text" id="fMpFacturacion" class="psm-input" maxlength="200" placeholder="Dirección de facturación" hidden>
+                        <span class="psm-error"></span>
+                    </div>
+                </div>
+            </div>
+            <div class="psm-modal-pie">
+                <button type="button" class="psm-btn" data-cerrar>Cancelar</button>
+                <button type="submit" class="psm-btn psm-btn-primario" id="fMpGuardar"><span class="material-symbols-rounded">lock</span>Guardar método</button>
+            </div>
+        </form>
+    </div>
+
+    <!-- Subir documentos -->
+    <div class="psm-modal" id="fModalSubir" hidden>
+        <form class="psm-modal-caja psm-modal-mediana" id="fFormSubir" role="dialog" aria-modal="true" aria-labelledby="fSubirTitulo" novalidate>
+            <div class="psm-modal-cabecera">
+                <h2 id="fSubirTitulo">Subir documentos</h2>
+                <button type="button" class="psm-btn psm-btn-icono" data-cerrar aria-label="Cerrar"><span class="material-symbols-rounded">close</span></button>
+            </div>
+            <div class="psm-modal-cuerpo" id="fSubirLista"></div>
+            <div class="psm-modal-pie">
+                <button type="button" class="psm-btn" data-cerrar>Cancelar</button>
+                <button type="submit" class="psm-btn psm-btn-primario" id="fSubirBoton"><span class="material-symbols-rounded">cloud_upload</span>Subir</button>
+            </div>
+        </form>
+    </div>
+
+    <!-- Confirmación genérica -->
+    <div class="psm-modal" id="fModalConfirmar" hidden>
+        <form class="psm-modal-caja psm-modal-chica" id="fFormConfirmar" role="dialog" aria-modal="true" aria-labelledby="fConfirmarTitulo" novalidate>
+            <div class="psm-modal-cabecera">
+                <h2 id="fConfirmarTitulo"></h2>
+                <button type="button" class="psm-btn psm-btn-icono" data-cerrar aria-label="Cerrar"><span class="material-symbols-rounded">close</span></button>
+            </div>
+            <div class="psm-modal-cuerpo">
+                <p id="fConfirmarTexto"></p>
+                <div class="psm-campo" id="fConfirmarCampo" hidden>
+                    <label for="fConfirmarMotivo" id="fConfirmarEtiqueta">Motivo</label>
+                    <textarea id="fConfirmarMotivo" class="psm-textarea" rows="2" maxlength="500"></textarea>
+                </div>
+            </div>
+            <div class="psm-modal-pie">
+                <button type="button" class="psm-btn" data-cerrar>Cancelar</button>
+                <button type="submit" class="psm-btn psm-btn-primario" id="fConfirmarBoton"></button>
+            </div>
+        </form>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="../js/depurar.js"></script>
+    <script src="../js/supabase_config.js"></script>
+    <script src="../js/menu_trazabilidad.js"></script>
+    <script src="../js/auth_cache.js"></script>
+    <script src="../js/permisos.js"></script>
+    <script src="../js/main.js"></script>
+    <script src="../js/recordatorios.js"></script>
+    <script src="../js/notificaciones_push.js"></script>
+    <script src="../js/actividad.js"></script>
+    <script src="../js/ia_contexto.js"></script>
+    <script src="../js/ia_chat.js"></script>
+    <script src="../js/notificaciones_calidad.js"></script>
+    <script src="../js/xiris.js"></script>
+    <script src="../js/fab.js"></script>
+    <script src="../js/fab_arrastrar.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/notyf@3/notyf.min.js"></script>
+    <script src="../js/campana_notificaciones.js"></script>
+    <script src="../js/campana_acciones.js"></script>
+    <script src="../js/banners.js"></script>
+    <script src="../js/normalizar_nacionalidad.js"></script>
+    <script src="../js/selector_nacionalidad.js"></script>
+    <script src="../js/autocompletado_direccion.js"></script>
+    <script src="../js/psm_comun.js"></script>
+    <script src="../js/cig_comun.js"></script>
+    <script src="../js/psm_archivos.js"></script>
+    <script src="../js/cig_aplicacion.js"></script>
+    <script src="../js/cig_aplicacion_planes.js"></script>
+    <script src="../js/cig_aplicacion_pagos.js"></script>
+    <script src="../js/cig_aplicacion_documentos.js"></script>
+</body>
+</html>

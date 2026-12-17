@@ -626,4 +626,11 @@
 .mov-chk-grupo { padding: 8px 10px 4px; font-size: .72rem; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: #0f766e; border-top: 1px solid var(--border-color, #e2e8f0); margin-top: 4px; }
 .mov-cliente-psm a { color: #0f766e; }
 [data-theme="dark"] .mov-cliente-psm a { color: #5eead4; }
+/* ── Complementario Cigna ── */
+.mov-solo-cig[hidden], .mov-solo-mod[hidden] { display: none !important; }
+.mov-card-cig .mov-card-icon { background: #f0f9ff; color: #0369a1; }
+[data-theme="dark"] .mov-card-cig .mov-card-icon { background: #0d2233; color: #7dd3fc; }
+.mov-chk-grupo-cig { color: #0369a1; }
+.mov-cliente-cig a { color: #0369a1; }
+[data-theme="dark"] .mov-cliente-cig a { color: #7dd3fc; }
 @media (max-width: 900px) { .mov-modulo { margin-left: 0; } }

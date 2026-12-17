@@ -68,3 +68,8 @@ body { margin: 0; font-family: 'Segoe UI', system-ui, sans-serif; background: va
 .tz-avance-psm .tz-avance-barra span { background: #0f766e; }
 [data-theme="dark"] .tz-avance-barra { background: #2e2e3e; }
 [data-theme="dark"] .tz-avance-psm .tz-avance-barra span { background: #14b8a6; }
+/* ---- Complementario Cigna */
+.tz-avance-cig .tz-avance-barra span { background: #0284c7; }
+[data-theme="dark"] .tz-avance-cig .tz-avance-barra span { background: #38bdf8; }
+.tz-kpi-par.tz-kpi-trio { gap: 14px; flex-wrap: wrap; }
+.tz-kpis:has(.tz-kpi-trio) { grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); }

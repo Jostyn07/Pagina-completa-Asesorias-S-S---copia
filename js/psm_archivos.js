@@ -1,3 +1,15 @@
+/* ============================================================================
+ * Ruta en el repo: js/psm_archivos.js
+ * PSM Maxguard: documentos y audios en Cloudflare R2, por medio de la función
+ * psm-archivos de Supabase. El navegador nunca recibe llaves de R2, solo
+ * enlaces firmados que vencen en pocos minutos.
+ * Requiere (antes): supabase_config.js y psm_comun.js. Expone PSM.archivos.
+ * Sirve a PSM y a Complementario Cigna: el módulo sale de PSM.modulo ('psm' o 'cig').
+ *
+ * Subida en tres pasos: pedir enlace → subir el archivo a R2 → confirmar.
+ * Si algo falla después de pedir el enlace, la carga se descarta; si el
+ * navegador se cierra a mitad, la tarea psm-limpiar-cargas-r2 la borra.
+ * ==========================================================================*/
 (function () {
   'use strict';
   if (!window.PSM) { console.error('psm_archivos.js necesita psm_comun.js'); return; }
@@ -61,7 +73,8 @@
 
   // Llama a la función psm-archivos y devuelve su respuesta o lanza el mensaje de error
   async function llamar(cuerpo) {
-    const { data, error } = await PSM.sb().functions.invoke('psm-archivos', { body: cuerpo });
+    const modulo = PSM.modulo === 'cig' ? 'cig' : 'psm';
+    const { data, error } = await PSM.sb().functions.invoke('psm-archivos', { body: { modulo, ...cuerpo } });
     if (error) {
       let mensaje = error.message;
       try {
@@ -95,7 +108,7 @@
 
   /**
    * Sube un documento o audio de una póliza PSM.
-   *   datos:    { poliza_id, nombre?, dependiente_id?, categoria?, subtipo? }
+   *   datos:    { poliza_id (PSM) o aplicacion_id (Cigna), nombre?, dependiente_id?, categoria?, subtipo? }
    *   opciones: { alProgreso(fraccion 0..1), senal: AbortSignal }
    * Devuelve el id del documento ya confirmado.
    */
@@ -105,7 +118,8 @@
 
     const inicio = await llamar({
       accion: 'subir',
-      poliza_id: datos.poliza_id,
+      poliza_id: datos.poliza_id || null,
+      aplicacion_id: datos.aplicacion_id || null,
       nombre: datos.nombre || archivo.name.replace(/\.[^.]+$/, ''),
       nombre_archivo: archivo.name,
       tipo_archivo: tipo,

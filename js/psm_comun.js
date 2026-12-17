@@ -208,7 +208,8 @@
     valor.innerHTML = mascara(campo, ult4);
     cont.appendChild(valor);
 
-    const permiso = CAMPOS_PAGO.includes(campo) ? 'psm_ver_pago' : 'psm_ver_sensible';
+    const mod = window.PSM?.modulo || 'psm';   // 'cig' en las páginas de Complementario Cigna
+    const permiso = CAMPOS_PAGO.includes(campo) ? `${mod}_ver_pago` : `${mod}_ver_sensible`;
     if (!id || !puede(permiso)) return cont;
 
     const btn = document.createElement('button');
@@ -232,7 +233,7 @@
       if (cont.classList.contains('visible')) return ocultar();
       btn.disabled = true;
       try {
-        const completo = await rpc('psm_ver_dato', { p_campo: campo, p_id: id });
+        const completo = await rpc(`${mod}_ver_dato`, { p_campo: campo, p_id: id });
         if (!completo) { aviso('Este dato no está registrado', 'error'); return; }
         valor.textContent = formatoCompleto(campo, completo);
         cont.classList.add('visible');

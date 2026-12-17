@@ -8,6 +8,8 @@ let periodoActual        = 'mes';
 let esSupervisorOAdmin   = false;
 let modoUnico            = false;
 let puedeVerPsm          = false;   // PSM Maxguard: con psm_ver se cargan también sus movimientos
+let puedeVerCig          = false;   // Complementario Cigna: con cig_ver se cargan también sus movimientos
+let conModulos           = false;   // hay al menos un módulo extra: columna Módulo y selector
 let selectorModulo       = null;
 
 const TABLA_TAMANIO_PAGINA = 200;
@@ -31,11 +33,25 @@ const TIPOS_MOV = {
     'Seguimiento PSM':      { label: 'Seguimiento PSM',      color: '#0d9488', icon: 'phone_in_talk' },
     'Cancelación PSM':      { label: 'Cancelación PSM',      color: '#0d9488', icon: 'cancel' },
     'Recuperación PSM':     { label: 'Recuperación PSM',     color: '#0d9488', icon: 'published_with_changes' },
+    // Complementario Cigna (tabla cig_movimientos)
+    'Registro Cigna':         { label: 'Registro Cigna',         color: '#0284c7', icon: 'add_circle' },
+    'Modificación Cigna':     { label: 'Modificación Cigna',     color: '#0284c7', icon: 'edit_note' },
+    'Cambio de estado Cigna': { label: 'Cambio de estado Cigna', color: '#0284c7', icon: 'swap_vert' },
+    'Cambio de plan Cigna':   { label: 'Cambio de plan Cigna',   color: '#0284c7', icon: 'sync_alt' },
+    'Seguimiento Cigna':      { label: 'Seguimiento Cigna',      color: '#0284c7', icon: 'phone_in_talk' },
+    'Cancelación Cigna':      { label: 'Cancelación Cigna',      color: '#0284c7', icon: 'cancel' },
+    'Recuperación Cigna':     { label: 'Recuperación Cigna',     color: '#0284c7', icon: 'published_with_changes' },
 };
 const TIPOS_PSM = {
     registro: 'Registro PSM', modificacion: 'Modificación PSM', cambio_estado: 'Cambio de estado PSM',
     cambio_plan: 'Cambio de plan PSM', seguimiento: 'Seguimiento PSM', cancelacion: 'Cancelación PSM',
     recuperacion: 'Recuperación PSM'
+};
+const TIPOS_CIG = Object.fromEntries(Object.entries(TIPOS_PSM).map(([k, v]) => [k, v.replace(/PSM$/, 'Cigna')]));
+// Módulos con tabla de movimientos propia
+const MODULOS_MOV = {
+    psm: { tabla: 'psm_movimientos', fk: 'poliza_id',     tablaPadre: 'psm_polizas',      tipos: TIPOS_PSM, ficha: './psm_poliza.html' },
+    cig: { tabla: 'cig_movimientos', fk: 'aplicacion_id', tablaPadre: 'cig_aplicaciones', tipos: TIPOS_CIG, ficha: './cig_aplicacion.html' },
 };
 const escMov = (v) => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -57,13 +73,17 @@ document.addEventListener('DOMContentLoaded', async () => {
         document.getElementById('thObsSup').style.display = '';
     }
 
-    // PSM Maxguard: selector de módulo, columna Módulo, tipos y tarjetas PSM
+    // PSM Maxguard / Cigna: selector de módulo, columna Módulo, tipos y tarjetas de cada módulo
     puedeVerPsm = window.Modulos?.puedePsm() || false;
+    puedeVerCig = window.Modulos?.puedeCig?.() || false;
+    conModulos  = puedeVerPsm || puedeVerCig;
     selectorModulo = window.Modulos?.selector(document.getElementById('movModulo'), {
         alCambiar: () => { poblarDropdownCompanias(); aplicarFiltros(); }
     });
     document.querySelectorAll('.mov-solo-psm').forEach(el => { el.hidden = !puedeVerPsm; });
-    if (puedeVerPsm) document.getElementById('thCompania').textContent = 'Compañía / plan';
+    document.querySelectorAll('.mov-solo-cig').forEach(el => { el.hidden = !puedeVerCig; });
+    document.querySelectorAll('.mov-solo-mod').forEach(el => { el.hidden = !conModulos; });
+    if (conModulos) document.getElementById('thCompania').textContent = 'Compañía / plan';
 
     inicializarFlatpickr();
     await cargarOperadoresDropdown();
@@ -269,8 +289,12 @@ async function cargarMovimientos() {
             }));
         }
 
-        if (puedeVerPsm) {
-            todosLosMovimientos = todosLosMovimientos.concat(await cargarMovimientosPsm(desde, hastaFin));
+        if (conModulos) {
+            const extras = await Promise.all([
+                puedeVerPsm ? cargarMovimientosModulo('psm', desde, hastaFin) : [],
+                puedeVerCig ? cargarMovimientosModulo('cig', desde, hastaFin) : [],
+            ]);
+            todosLosMovimientos = todosLosMovimientos.concat(...extras);
             todosLosMovimientos.sort((a, b) => String(b.fecha).localeCompare(String(a.fecha)));
         }
 
@@ -283,13 +307,14 @@ async function cargarMovimientos() {
         mostrarCargando(false);
     }
 }
-// ── Movimientos PSM Maxguard (consulta aparte; Pólizas no cambia) ──
-async function cargarMovimientosPsm(desde, hastaFin) {
+// ── Movimientos de PSM Maxguard y Cigna (consulta aparte; Pólizas no cambia) ──
+async function cargarMovimientosModulo(modulo, desde, hastaFin) {
+    const cfg = MODULOS_MOV[modulo];
     try {
         const filas = await fetchTodasLasFilas(() => {
             let q = supabaseClient
-                .from('psm_movimientos')
-                .select('id, poliza_id, cliente_id, fecha, tipo, detalle, operador_nombre, cliente_nombre, cliente_telefono, plan_nombre, agente_nombre, observacion_operador, observacion_supervisor, created_at')
+                .from(cfg.tabla)
+                .select(`id, ${cfg.fk}, cliente_id, fecha, tipo, detalle, operador_nombre, cliente_nombre, cliente_telefono, plan_nombre, agente_nombre, observacion_operador, observacion_supervisor, created_at`)
                 .gte('fecha', desde)
                 .lte('fecha', hastaFin)
                 .order('fecha', { ascending: false })
@@ -300,40 +325,40 @@ async function cargarMovimientosPsm(desde, hastaFin) {
             return q;
         });
 
-        // Estado de Agente 3.5 de cada póliza PSM
-        const ids = [...new Set(filas.map(m => m.poliza_id).filter(Boolean))];
+        // Estado de Agente 3.5 de cada póliza / aplicación
+        const ids = [...new Set(filas.map(m => m[cfg.fk]).filter(Boolean))];
         const mapa = {};
         for (let i = 0; i < ids.length; i += 300) {
-            const { data } = await supabaseClient.from('psm_polizas')
+            const { data } = await supabaseClient.from(cfg.tablaPadre)
                 .select('id, agente35_estado').in('id', ids.slice(i, i + 300));
             (data || []).forEach(p => { mapa[p.id] = p.agente35_estado || '-'; });
         }
 
         return filas.map(m => ({
-            modulo:         'psm',
+            modulo,
             uid:            m.id,
             fecha:          m.fecha || m.created_at,
             operador:       m.operador_nombre  || '—',
             cliente:        m.cliente_nombre   || '—',
             cliente_id:     m.cliente_id,
-            poliza_id:      m.poliza_id,
+            poliza_id:      m[cfg.fk],
             telefono:       m.cliente_telefono || '—',
-            compania:       m.plan_nombre      || '—',
-            tipo:           TIPOS_PSM[m.tipo]  || m.tipo,
+            compania:       m.plan_nombre ? (modulo === 'cig' ? 'Cigna · ' + m.plan_nombre : m.plan_nombre) : '—',
+            tipo:           cfg.tipos[m.tipo]  || m.tipo,
             detalle:        m.detalle          || '',
             observacion:    m.observacion_operador   || '',
             obs_supervisor: m.observacion_supervisor || '',
-            agente35:       mapa[m.poliza_id] || '-',
+            agente35:       mapa[m[cfg.fk]] || '-',
         }));
     } catch (e) {
-        // Si PSM falla, Movimientos de Pólizas sigue funcionando
-        console.error('❌ Error cargando movimientos PSM:', e?.message);
+        // Si un módulo falla, Movimientos de Pólizas sigue funcionando
+        console.error(`❌ Error cargando movimientos ${modulo}:`, e?.message);
         return [];
     }
 }
 
 function moduloElegido() {
-    return puedeVerPsm ? (selectorModulo?.valor() || 'todos') : 'polizas';
+    return conModulos ? (selectorModulo?.valor() || 'todos') : 'polizas';
 }
 
 function recargarMovimientos() {
@@ -464,7 +489,7 @@ function poblarDropdownCompanias() {
 
     const sel = document.getElementById('filtroCompania');
     const anterior = sel.value;
-    sel.innerHTML = `<option value="">${modulo === 'psm' ? 'Todos los planes PSM' : puedeVerPsm && modulo === 'todos' ? 'Compañía / plan PSM' : 'Todas las compañías'}</option>`;
+    sel.innerHTML = `<option value="">${modulo === 'psm' ? 'Todos los planes PSM' : modulo === 'cig' ? 'Todos los planes Cigna' : conModulos && modulo === 'todos' ? 'Compañía / plan' : 'Todas las compañías'}</option>`;
     companias.forEach(c => {
         const opt = document.createElement('option');
         opt.value = c;
@@ -491,6 +516,10 @@ function actualizarCards() {
         document.getElementById('cardPsm').textContent = m.filter(x => x.modulo === 'psm').length;
         document.getElementById('cardPsmRegistros').textContent = m.filter(x => x.tipo === 'Registro PSM').length;
     }
+    if (puedeVerCig) {
+        document.getElementById('cardCig').textContent = m.filter(x => x.modulo === 'cig').length;
+        document.getElementById('cardCigRegistros').textContent = m.filter(x => x.tipo === 'Registro Cigna').length;
+    }
 }
 
 // ── Ranking de operadores ─────────────────────
@@ -502,7 +531,7 @@ function renderizarRanking() {
     if (!lista) return;
 
     // Agrupar por operador — solo tipos productivos
-    const TIPOS_PRODUCTIVOS = ['Nueva', 'Venta con registro', 'Registro PSM'];
+    const TIPOS_PRODUCTIVOS = ['Nueva', 'Venta con registro', 'Registro PSM', 'Registro Cigna'];
     const conteo = {};
     movimientosFiltrados
         .filter(m => TIPOS_PRODUCTIVOS.includes(m.tipo))
@@ -578,16 +607,17 @@ function renderizarTabla() {
                </td>`
             : '';
 
-        const esPsm = m.modulo === 'psm';
+        const cfgMod = MODULOS_MOV[m.modulo];
+        const esPsm = !!cfgMod;   // PSM o Cigna: datos propios del módulo (se escapan)
         const enlaceCliente = esPsm
-            ? (m.poliza_id ? `./psm_poliza.html?id=${encodeURIComponent(m.poliza_id)}` : '')
+            ? (m.poliza_id ? `${cfgMod.ficha}?id=${encodeURIComponent(m.poliza_id)}` : '')
             : `./cliente_editar.html?id=${m.cliente_id}`;
         return `
-            <tr class="${puedeVerPsm ? 'mod-fila-' + m.modulo : ''}">
+            <tr class="${conModulos ? 'mod-fila-' + m.modulo : ''}">
                 <td class="mov-td-fecha">${fecha}</td>
-                ${puedeVerPsm ? `<td>${window.Modulos.insignia(m.modulo)}</td>` : ''}
+                ${conModulos ? `<td>${window.Modulos.insignia(m.modulo)}</td>` : ''}
                 <td class="mov-td-op">${m.operador}</td>
-                <td class="mov-td-cliente ${esPsm ? 'mov-cliente-psm' : ''}">
+                <td class="mov-td-cliente ${esPsm ? 'mov-cliente-' + m.modulo : ''}">
                     ${enlaceCliente ? `<a href="${enlaceCliente}" target="_blank">${esPsm ? escMov(m.cliente) : m.cliente}</a>` : escMov(m.cliente)}
                 </td>
                 <td>${m.telefono}</td>
@@ -633,7 +663,7 @@ function renderizarTabla() {
 }
 
 function columnasTabla() {
-    return 9 + (esSupervisorOAdmin ? 1 : 0) + (puedeVerPsm ? 1 : 0);
+    return 9 + (esSupervisorOAdmin ? 1 : 0) + (conModulos ? 1 : 0);
 }
 
 function cargarMasFilasTabla() {
@@ -660,7 +690,7 @@ async function guardarObservacion(btnEl) {
     const texto = wrap.querySelector('.mov-obs-input').value.trim();
     const movId = wrap.dataset.uid;
     // Cada observación se guarda en la tabla de su módulo
-    const tabla = wrap.dataset.modulo === 'psm' ? 'psm_movimientos' : 'movimientos';
+    const tabla = MODULOS_MOV[wrap.dataset.modulo]?.tabla || 'movimientos';
 
     try {
         const { error } = await supabaseClient
@@ -691,11 +721,11 @@ function exportarExcel() {
 
     const filas = movimientosFiltrados.map(m => ({
         'Fecha':           formatearFechaCorta(m.fecha),
-        ...(puedeVerPsm ? { 'Módulo': m.modulo === 'psm' ? 'PSM Maxguard' : 'Pólizas' } : {}),
+        ...(conModulos ? { 'Módulo': window.Modulos.NOMBRES[m.modulo] || 'Pólizas' } : {}),
         'Operador':        m.operador,
         'Cliente':         m.cliente,
         'Teléfono':        m.telefono,
-        [puedeVerPsm ? 'Compañía / plan' : 'Compañía']: m.compania,
+        [conModulos ? 'Compañía / plan' : 'Compañía']: m.compania,
         'Tipo':            TIPOS_MOV[m.tipo]?.label || m.tipo,
         'Detalle':         m.detalle,
         'Observación':     m.observacion,
@@ -706,7 +736,7 @@ function exportarExcel() {
     const ws = XLSX.utils.json_to_sheet(filas);
 
     ws['!cols'] = [
-        { wch: 12 }, ...(puedeVerPsm ? [{ wch: 14 }] : []), { wch: 20 }, { wch: 28 },
+        { wch: 12 }, ...(conModulos ? [{ wch: 20 }] : []), { wch: 20 }, { wch: 28 },
         { wch: 14 }, { wch: 18 }, { wch: 18 },
         { wch: 35 }, { wch: 30 }, { wch: 30 }
     ];

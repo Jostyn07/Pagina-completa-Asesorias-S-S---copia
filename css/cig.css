@@ -1,0 +1,106 @@
+/* ============================================================================
+ * Ruta en el repo: css/cig.css
+ * Complementario Cigna: reutiliza css/psm.css con la paleta azul del módulo.
+ * Cargar DESPUÉS de psm.css; las páginas usan <body class="cig-modulo">.
+ * ========================================================================== */
+.cig-modulo {
+    --psm-700: #0369a1;
+    --psm-600: #0284c7;
+    --psm-500: #0ea5e9;
+    --psm-300: #7dd3fc;
+    --psm-100: #e0f2fe;
+    --psm-50:  #f0f9ff;
+}
+[data-theme="dark"] .cig-modulo {
+    --psm-700: #38bdf8;
+    --psm-600: #0ea5e9;
+    --psm-500: #38bdf8;
+    --psm-300: #0369a1;
+    --psm-100: #0c4a6e;
+    --psm-50:  #0d2233;
+}
+
+/* Colores fijos de psm.css pasados a azul */
+.cig-modulo .psm-titulo-icono,
+.cig-modulo .psm-vr-icono,
+.cig-modulo .psm-ficha-escudo { background: linear-gradient(135deg, #0369a1, #0ea5e9); }
+.cig-modulo .psm-btn-primario:hover:not(:disabled) { background: #075985; }
+[data-theme="dark"] .cig-modulo .psm-btn-primario,
+[data-theme="dark"] .cig-modulo a.psm-btn-primario { background: #0369a1; border-color: #0369a1; }
+.cig-modulo .psm-input:focus, .cig-modulo .psm-select:focus, .cig-modulo .psm-textarea:focus { box-shadow: 0 0 0 3px rgba(14, 165, 233, .15); }
+.cig-modulo .psm-insignia.plan { border-color: #bae6fd; }
+.cig-modulo .psm-insignia.modulo-psm { background: #e0f2fe; color: #0369a1; }
+[data-theme="dark"] .cig-modulo .psm-insignia.plan { border-color: #0c4a6e; }
+[data-theme="dark"] .cig-modulo .psm-insignia.modulo-psm { background: #0c4a6e; color: #e0f2fe; }
+.cig-modulo .psm-tabla tr:hover td { background: rgba(14, 165, 233, .05); }
+.cig-modulo .psm-boton-nuevo { background: #e0f2fe; color: #0369a1; }
+.cig-modulo .psm-boton-nuevo:hover, .cig-modulo .psm-boton-nuevo:active { background: #0369a1; color: #fff; }
+[data-theme="dark"] .cig-modulo .psm-boton-nuevo { background: #0c4a6e; color: #e0f2fe; }
+.cig-modulo a.psm-kpi:hover, .cig-modulo .psm-kpi-filtro:hover { box-shadow: 0 6px 16px rgba(3, 105, 161, .12); }
+.cig-modulo .psm-kpi-filtro.seleccionado { box-shadow: 0 0 0 2px rgba(14, 165, 233, .25); }
+.cig-modulo .psm-chip { border-color: #bae6fd; }
+[data-theme="dark"] .cig-modulo .psm-chip { border-color: #0c4a6e; }
+.cig-modulo .psm-chip button:hover { background: rgba(3, 105, 161, .12); }
+[data-theme="dark"] .cig-modulo .psm-pag.actual { background: #0369a1; border-color: #0369a1; }
+[data-theme="dark"] .cig-modulo .psm-pestanas button.activo { background: #0369a1; }
+.cig-modulo .psm-tarjeta-visual { background: linear-gradient(135deg, #0369a1 0%, #075985 55%, #0c4a6e 100%); box-shadow: 0 10px 24px rgba(3, 105, 161, .25); }
+.cig-modulo .psm-soltar, .cig-modulo .psm-nota.fijada { border-color: #bae6fd; }
+[data-theme="dark"] .cig-modulo .psm-soltar, [data-theme="dark"] .cig-modulo .psm-nota.fijada { border-color: #0c4a6e; }
+
+/* Planes (chips en el listado) */
+.cig-planes { display: inline-flex; flex-wrap: nowrap; gap: 4px; }
+.cig-plan {
+    display: inline-flex; align-items: center; gap: 3px; padding: 2px 7px 2px 5px; border-radius: 999px;
+    font-size: .72rem; font-weight: 600; line-height: 1.3; border: 1px solid transparent;
+}
+.cig-plan .material-symbols-rounded { font-size: 14px; }
+.cig-plan-dental       { background: #eff6ff; color: #1d4ed8; border-color: #bfdbfe; }
+.cig-plan-accidente    { background: #fff7ed; color: #c2410c; border-color: #fed7aa; }
+.cig-plan-hospitalario { background: #fdf2f8; color: #be185d; border-color: #fbcfe8; }
+[data-theme="dark"] .cig-plan-dental       { background: #172554; color: #bfdbfe; border-color: #1e3a8a; }
+[data-theme="dark"] .cig-plan-accidente    { background: #431407; color: #fed7aa; border-color: #7c2d12; }
+[data-theme="dark"] .cig-plan-hospitalario { background: #500724; color: #fbcfe8; border-color: #831843; }
+
+/* Venta: pestaña Planes */
+.cig-planes-lista { display: flex; flex-direction: column; gap: 12px; }
+.cig-plan-bloque { border: 1px solid var(--psm-borde); border-radius: 12px; background: var(--psm-tarjeta); transition: border-color .15s; }
+.cig-plan-bloque.elegido { border-color: var(--psm-500); }
+.cig-plan-toggle { display: flex; align-items: center; gap: 12px; padding: 14px 16px; cursor: pointer; }
+.cig-plan-toggle input { width: 18px; height: 18px; accent-color: var(--psm-700); flex: none; }
+.cig-plan-icono { width: 36px; height: 36px; border-radius: 10px; display: grid; place-items: center; flex: none; border: 1px solid transparent; }
+.cig-plan-icono .material-symbols-rounded { font-size: 20px; }
+.cig-plan-nombre { flex: 1; font-weight: 600; color: var(--psm-texto); }
+.cig-plan-total { font-variant-numeric: tabular-nums; color: var(--psm-texto-2); }
+.cig-plan-bloque.elegido .cig-plan-total { color: var(--psm-700); }
+.cig-plan-campos { padding: 4px 16px 16px; border-top: 1px solid var(--psm-borde); padding-top: 16px; }
+.cig-riders-lista { display: flex; flex-direction: column; gap: 8px; }
+.cig-rider { display: grid; grid-template-columns: minmax(220px, 1fr) repeat(2, minmax(150px, 200px)); gap: 10px 14px; align-items: start;
+             padding: 10px 12px; border: 1px dashed var(--psm-borde); border-radius: 10px; }
+.cig-rider > .psm-check { align-self: center; }
+.cig-total-mensual { display: flex; justify-content: flex-end; align-items: baseline; gap: 14px; margin-top: 16px; padding: 14px 16px;
+                     border-radius: 12px; background: var(--psm-50); color: var(--psm-texto); }
+.cig-total-mensual strong { font-size: 1.5rem; color: var(--psm-700); font-variant-numeric: tabular-nums; }
+@media (max-width: 720px) { .cig-rider { grid-template-columns: 1fr; } }
+.cig-riders { grid-column: 1 / -1; }
+
+/* Ficha: pestaña Planes */
+.cig-ficha-total { color: var(--psm-texto-2); white-space: nowrap; }
+.cig-ficha-total strong { font-size: 1.25rem; color: var(--psm-700); font-variant-numeric: tabular-nums; margin-left: 6px; }
+.cig-ficha-planes { display: flex; flex-direction: column; gap: 12px; }
+.cig-ficha-plan { border: 1px solid var(--psm-borde); border-radius: 12px; background: var(--psm-tarjeta); }
+.cig-ficha-plan.editando { border-color: var(--psm-500); }
+.cig-ficha-plan.vacio { border-style: dashed; }
+.cig-ficha-plan-cab { display: flex; align-items: center; gap: 12px; padding: 14px 16px; flex-wrap: wrap; }
+.cig-ficha-datos { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px 18px; margin: 0; padding: 14px 16px; border-top: 1px solid var(--psm-borde); }
+.cig-ficha-datos .ancho { grid-column: 1 / -1; }
+.cig-ficha-datos dt { font-size: .78rem; color: var(--psm-texto-2); margin-bottom: 2px; }
+.cig-ficha-datos dd { margin: 0; color: var(--psm-texto); font-weight: 500; }
+.cig-ficha-riders { list-style: none; margin: 0; padding: 0 16px 14px; display: flex; flex-direction: column; gap: 6px; }
+.cig-ficha-riders li { display: flex; justify-content: space-between; gap: 12px; padding: 8px 12px; border: 1px dashed var(--psm-borde); border-radius: 10px; color: var(--psm-texto); }
+.cig-ficha-riders strong { font-variant-numeric: tabular-nums; }
+.cig-ficha-form { padding: 16px; border-top: 1px solid var(--psm-borde); }
+.cig-ficha-form-acciones { display: flex; justify-content: flex-end; gap: 10px; margin-top: 16px; }
+
+/* Dashboard: leyenda de planes con enlace al listado filtrado */
+.cig-modulo .psm-leyenda .nombre a { color: inherit; text-decoration: none; }
+.cig-modulo .psm-leyenda .nombre a:hover { color: var(--psm-700); text-decoration: underline; }

@@ -208,7 +208,7 @@
                         <div class="mov-dropdown-list">
                             <label class="mov-chk-item"><input type="checkbox" value="Nueva"> Nueva poliza / Organica</label>
                             <label class="mov-chk-item"><input type="checkbox" value="Venta con registro"> Venta con registro</label>
-                            <label class="mov-chk-item"><input type="checkbox" value="Renovacion"> Renovación</label>
+                            <label class="mov-chk-item"><input type="checkbox" value="Renovación"> Renovación</label>
                             <label class="mov-chk-item"><input type="checkbox" value="Recuperada"> Recuperada</label>
                             <label class="mov-chk-item"><input type="checkbox" value="Cambio de vida"> Cambio de vida</label>
                             <label class="mov-chk-item"><input type="checkbox" value="Editado"> Editado</label>
@@ -221,6 +221,14 @@
                             <label class="mov-chk-item mov-solo-psm" hidden><input type="checkbox" value="Seguimiento PSM"> Seguimiento PSM</label>
                             <label class="mov-chk-item mov-solo-psm" hidden><input type="checkbox" value="Cancelación PSM"> Cancelación PSM</label>
                             <label class="mov-chk-item mov-solo-psm" hidden><input type="checkbox" value="Recuperación PSM"> Recuperación PSM</label>
+                            <div class="mov-solo-cig mov-chk-grupo mov-chk-grupo-cig" hidden>Complementario Cigna</div>
+                            <label class="mov-chk-item mov-solo-cig" hidden><input type="checkbox" value="Registro Cigna"> Registro Cigna</label>
+                            <label class="mov-chk-item mov-solo-cig" hidden><input type="checkbox" value="Modificación Cigna"> Modificación Cigna</label>
+                            <label class="mov-chk-item mov-solo-cig" hidden><input type="checkbox" value="Cambio de estado Cigna"> Cambio de estado Cigna</label>
+                            <label class="mov-chk-item mov-solo-cig" hidden><input type="checkbox" value="Cambio de plan Cigna"> Cambio de plan Cigna</label>
+                            <label class="mov-chk-item mov-solo-cig" hidden><input type="checkbox" value="Seguimiento Cigna"> Seguimiento Cigna</label>
+                            <label class="mov-chk-item mov-solo-cig" hidden><input type="checkbox" value="Cancelación Cigna"> Cancelación Cigna</label>
+                            <label class="mov-chk-item mov-solo-cig" hidden><input type="checkbox" value="Recuperación Cigna"> Recuperación Cigna</label>
                         </div>
                         <div class="mov-dropdown-actions">
                             <button onclick="limpiarFiltroMultiple('tipo')">Limpiar</button>
@@ -296,6 +304,20 @@
                     <div class="mov-card-label">Registros PSM</div>
                 </div>
             </div>
+            <div class="mov-card mov-card-cig mov-solo-cig" hidden>
+                <span class="mov-card-icon material-symbols-rounded">health_and_safety</span>
+                <div>
+                    <div class="mov-card-num" id="cardCig">0</div>
+                    <div class="mov-card-label">Complementario Cigna</div>
+                </div>
+            </div>
+            <div class="mov-card mov-card-cig mov-solo-cig" hidden>
+                <span class="mov-card-icon material-symbols-rounded">add_circle</span>
+                <div>
+                    <div class="mov-card-num" id="cardCigRegistros">0</div>
+                    <div class="mov-card-label">Registros Cigna</div>
+                </div>
+            </div>
           </div>
 
           <!-- Ranking operadores -->
@@ -317,7 +339,7 @@
                         <thead>
                             <tr>
                                 <th>Fecha</th>
-                                <th class="mov-solo-psm" hidden>Módulo</th>
+                                <th class="mov-solo-mod" hidden>Módulo</th>
                                 <th>Operador</th>
                                 <th>Cliente</th>
                                 <th>Teléfono</th>
