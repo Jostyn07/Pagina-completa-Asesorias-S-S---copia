@@ -524,6 +524,32 @@ body {
     color: var(--color-text-primary);
 }
 
+.date-display input[type="date"] {
+    width: auto;
+    margin-left: auto;
+    padding: 4px 8px;
+    text-align: right;
+    font-weight: 600;
+    font-size: 1em;
+    color: var(--color-hover-primary);
+    font-family: 'Courier New', monospace;
+    background: transparent;
+    border: 1px solid transparent;
+    border-radius: 6px;
+    cursor: pointer;
+}
+
+.date-display input[type="date"]:hover,
+.date-display input[type="date"]:focus {
+    border-color: var(--color-hover-primary);
+    outline: none;
+}
+
+[data-theme="dark"] .date-display input[type="date"] {
+    color: #8b8ef8;
+    color-scheme: dark;
+}
+
 .date-display span {
     font-weight: 600;
     color: var(--color-hover-primary);

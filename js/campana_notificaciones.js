@@ -203,18 +203,19 @@ function reproducirSonidoNotificacion() {
     }
 }
 
+let canalCampanaRealtime = null;
+
 function suscribirCampanaRealtime() {
     if (!campanaUsuarioId) return;
+    if (!supabaseClient || typeof supabaseClient.channel !== 'function') return;
 
-    const canalExistente = supabaseClient
-        .getChannels()
-        .find(c => c.topic === 'realtime:notificaciones-app-realtime');
-
-    if (canalExistente) {
-        supabaseClient.removeChannel(canalExistente);
+    // Quitar el canal anterior usando nuestra propia referencia (no depende de getChannels)
+    if (canalCampanaRealtime) {
+        try { supabaseClient.removeChannel?.(canalCampanaRealtime); } catch (e) { /* ya cerrado */ }
+        canalCampanaRealtime = null;
     }
 
-    supabaseClient
+    canalCampanaRealtime = supabaseClient
         .channel('notificaciones-app-realtime')
         .on('postgres_changes', {
             event: 'INSERT',
