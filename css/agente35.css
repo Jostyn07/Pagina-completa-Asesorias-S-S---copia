@@ -28,11 +28,11 @@
 
 /* Resumen por estado */
 /* Carrusel horizontal de las cards de estado */
-.a35-res-carrusel { --a35-visibles: 7; --a35-gap: 10px; position: relative; margin-bottom: 16px; padding-right: 64px; }
+.a35-res-carrusel { --a35-visibles: 7; --a35-gap: 10px; position: relative; margin-bottom: 16px; padding-right: 64px; margin-left: 2px;}
 /* padding-right: deja libre el espacio de la campana fija (campana.css, right 40px + 46px) */
 .a35-resumen {
     display: flex; gap: var(--a35-gap); overflow-x: auto; scroll-behavior: smooth;
-    scroll-snap-type: x mandatory; scrollbar-width: none; padding: 2px; justify-content: center;
+    scroll-snap-type: x mandatory; scrollbar-width: none; padding: 2px; width: 90%; margin-left: 64px;
 }
 .a35-resumen::-webkit-scrollbar { display: none; }
 .a35-resumen > .a35-res {
