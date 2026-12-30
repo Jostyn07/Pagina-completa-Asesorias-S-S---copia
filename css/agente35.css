@@ -27,7 +27,40 @@
 .a35-btn .material-symbols-rounded { font-size: 18px; }
 
 /* Resumen por estado */
-.a35-resumen { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; margin-bottom: 16px; }
+/* Carrusel: la card de la punta se ve mitad nítida y mitad borrosa */
+.a35-res-carrusel { --a35-visibles: 7; --a35-gap: 10px; position: relative; margin-bottom: 16px; }
+.a35-resumen {
+    display: flex; gap: var(--a35-gap); overflow-x: auto; scroll-behavior: smooth;
+    scroll-snap-type: x mandatory; scrollbar-width: none; padding: 2px;
+}
+.a35-resumen::-webkit-scrollbar { display: none; }
+.a35-resumen > .a35-res {
+    flex: 0 0 calc((100% - (var(--a35-visibles) - 1) * var(--a35-gap)) / var(--a35-visibles));
+    scroll-snap-align: start;
+}
+/* Media card del borde: desenfocada */
+.a35-res-borde {
+    position: absolute; top: 0; bottom: 0; z-index: 1; pointer-events: none;
+    width: calc((100% - (var(--a35-visibles) - 1) * var(--a35-gap)) / var(--a35-visibles) / 2);
+    backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px);
+    transition: opacity .2s;
+}
+.a35-res-borde.der { right: 0; -webkit-mask-image: linear-gradient(to right, transparent, #000 40%); mask-image: linear-gradient(to right, transparent, #000 40%); }
+.a35-res-borde.izq { left: 0;  -webkit-mask-image: linear-gradient(to left,  transparent, #000 40%); mask-image: linear-gradient(to left,  transparent, #000 40%); }
+.a35-res-carrusel:not(.hay-izq) .a35-res-borde.izq,
+.a35-res-carrusel:not(.hay-der) .a35-res-borde.der { opacity: 0; }
+.a35-res-flecha {
+    position: absolute; top: 50%; transform: translateY(-50%); z-index: 2;
+    width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; cursor: pointer;
+    border: 1px solid var(--a35-borde); background: var(--a35-card); color: var(--a35-txt);
+    box-shadow: 0 2px 8px rgba(0,0,0,.15);
+}
+.a35-res-flecha.izq { left: 6px; }
+.a35-res-flecha.der { right: 6px; }
+.a35-res-flecha:hover { outline: 2px solid var(--a35-acento); }
+.a35-res-flecha[hidden] { display: none; }
+@media (max-width: 1200px) { .a35-res-carrusel { --a35-visibles: 5; } }
+@media (max-width: 800px)  { .a35-res-carrusel { --a35-visibles: 3; } }
 .a35-res {
     display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 12px 14px;
     border-radius: 10px; border: 1px solid var(--a35-borde); background: var(--a35-card); cursor: pointer;
@@ -90,6 +123,8 @@
 .a35-e-cambio-necesario,    .badge-agente35.cambio      { background: #fee2e2 !important; color: #991b1b !important; border-color: #fca5a5 !important; }
 .a35-e-termination-request, .badge-agente35.termination { background: #ffedd5 !important; color: #9a3412 !important; border-color: #fdba74 !important; }
 .a35-e-cancelado,           .badge-agente35.cancelado   { background: #f1f5f9 !important; color: #475569 !important; border-color: #cbd5e1 !important; }
+.a35-e-draft,               .badge-agente35.draft       { background: #e0f2fe !important; color: #075985 !important; border-color: #7dd3fc !important; }
+.a35-e-missing,             .badge-agente35.missing     { background: #fce7f3 !important; color: #9d174d !important; border-color: #f9a8d4 !important; }
 .a35-badge { display: inline-block; padding: 4px 10px; border-radius: 999px; font-size: .78rem; font-weight: 600; border: 1px solid; white-space: nowrap; }
 .badge-agente35 { display: inline-flex; align-items: center; gap: 4px; padding: 4px 10px; border-radius: 12px; font-size: .85rem; font-weight: 600; white-space: nowrap; border: 1px solid; }
 
@@ -100,6 +135,8 @@
 [data-theme="dark"] .a35-e-cambio-necesario,    [data-theme="dark"] .badge-agente35.cambio      { background: #2e1a1a !important; color: #f07070 !important; border-color: #4a2424 !important; }
 [data-theme="dark"] .a35-e-termination-request, [data-theme="dark"] .badge-agente35.termination { background: #33241a !important; color: #f0a46a !important; border-color: #5a3a22 !important; }
 [data-theme="dark"] .a35-e-cancelado,           [data-theme="dark"] .badge-agente35.cancelado   { background: #22222e !important; color: #9ca3b4 !important; border-color: #2e2e3e !important; }
+[data-theme="dark"] .a35-e-draft,               [data-theme="dark"] .badge-agente35.draft       { background: #172a36 !important; color: #7dd3fc !important; border-color: #234559 !important; }
+[data-theme="dark"] .a35-e-missing,             [data-theme="dark"] .badge-agente35.missing     { background: #33192a !important; color: #f9a8d4 !important; border-color: #5a2546 !important; }
 .a35-origen { margin-top: 3px; font-size: .72rem; }
 /* ---- PSM Maxguard: selector de módulo y filas PSM */
 .a35-modulo { align-self: flex-start; }

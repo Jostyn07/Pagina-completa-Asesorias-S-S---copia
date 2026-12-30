@@ -9,7 +9,8 @@
   'use strict';
 
   const ESTADOS = ['Pendiente', 'New application', 'Policy change', 'Procesado',
-                   'Cambio necesario', 'Termination request', 'Cancelado'];
+                   'Cambio necesario', 'Termination request', 'Cancelado',
+                   'Draft', 'Missing'];
   const TIPOS = [
     { valor: ['Nueva', 'Nuevo'], texto: 'Nueva' },
     { valor: ['Venta con registro'], texto: 'Venta con registro' },
@@ -313,6 +314,36 @@
       $('a35Estado').value = $('a35Estado').value === b.dataset.estado ? '' : b.dataset.estado;
       reiniciar();
     }));
+    iniciarCarrusel();
+  }
+
+  // Carrusel de las cards: flechas y bordes borrosos según haya más cards a cada lado
+  let carruselListo = false;
+  function actualizarCarrusel() {
+    const cont = $('a35Resumen'), caja = $('a35ResCarrusel');
+    if (!cont || !caja) return;
+    const hayIzq = cont.scrollLeft > 2;
+    const hayDer = cont.scrollLeft + cont.clientWidth < cont.scrollWidth - 2;
+    caja.classList.toggle('hay-izq', hayIzq);
+    caja.classList.toggle('hay-der', hayDer);
+    $('a35ResIzq').hidden = !hayIzq;
+    $('a35ResDer').hidden = !hayDer;
+  }
+  function iniciarCarrusel() {
+    const cont = $('a35Resumen');
+    if (!cont || !$('a35ResCarrusel')) return;
+    if (!carruselListo) {
+      carruselListo = true;
+      const paso = () => {
+        const card = cont.querySelector('.a35-res');
+        return card ? card.getBoundingClientRect().width + 10 : cont.clientWidth / 2;
+      };
+      $('a35ResIzq').addEventListener('click', () => cont.scrollBy({ left: -paso(), behavior: 'smooth' }));
+      $('a35ResDer').addEventListener('click', () => cont.scrollBy({ left: paso(), behavior: 'smooth' }));
+      cont.addEventListener('scroll', actualizarCarrusel, { passive: true });
+      window.addEventListener('resize', actualizarCarrusel);
+    }
+    requestAnimationFrame(actualizarCarrusel);
   }
 
   // ------------------------------------------------------------ pintar

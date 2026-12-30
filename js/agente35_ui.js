@@ -14,8 +14,9 @@
   'use strict';
 
   const ESTADOS = ['Pendiente', 'New application', 'Policy change', 'Procesado',
-                   'Cambio necesario', 'Termination request', 'Cancelado'];
-  const VIEJOS = { pendiente: 'Pendiente', draft: 'Pendiente', processed: 'Procesado', procesado: 'Procesado',
+                   'Cambio necesario', 'Termination request', 'Cancelado',
+                   'Draft', 'Missing'];
+  const VIEJOS = { pendiente: 'Pendiente', draft: 'Draft', missing: 'Missing', processed: 'Procesado', procesado: 'Procesado',
                    canceled: 'Cancelado', cancelado: 'Cancelado' };
 
   function normalizar(v) {
@@ -33,6 +34,8 @@
     'Cambio necesario': ['cambio', 'Cambio necesario'],
     'Termination request': ['termination', 'Termination request'],
     'Cancelado': ['cancelado', 'Cancelado'],
+    'Draft': ['draft', 'Draft'],
+    'Missing': ['missing', 'Missing'],
   };
   window.obtenerBadgeAgente35 = function (estado) {
     const e = normalizar(estado);

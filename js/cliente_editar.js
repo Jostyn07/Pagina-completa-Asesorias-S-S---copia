@@ -3801,7 +3801,9 @@ function obtenerBadgeAgente35(estado) {
     const badges = {
         'Procesado': '<span class="badge-agente35 procesado">✓ Procesado</span>',
         'Pendiente': '<span class="badge-agente35 pendiente">⏳ Pendiente</span>',
-        'Cambio necesario': '<span class="badge-agente35 cambio">⚠ Cambio necesario</span>'
+        'Cambio necesario': '<span class="badge-agente35 cambio">⚠ Cambio necesario</span>',
+        'Draft': '<span class="badge-agente35 draft">Draft</span>',
+        'Missing': '<span class="badge-agente35 missing">Missing</span>'
     };
     
     return badges[estado] || '<span class="badge-agente35 sin-estado">-</span>';
