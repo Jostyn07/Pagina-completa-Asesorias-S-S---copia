@@ -317,7 +317,7 @@
     iniciarCarrusel();
   }
 
-  // Carrusel de las cards: flechas y bordes borrosos según haya más cards a cada lado
+  // Carrusel de las cards: cada flecha se muestra si hay más cards hacia ese lado
   let carruselListo = false;
   function actualizarCarrusel() {
     const cont = $('a35Resumen'), caja = $('a35ResCarrusel');

@@ -27,8 +27,9 @@
 .a35-btn .material-symbols-rounded { font-size: 18px; }
 
 /* Resumen por estado */
-/* Carrusel: la card de la punta se ve mitad nítida y mitad borrosa */
-.a35-res-carrusel { --a35-visibles: 7; --a35-gap: 10px; position: relative; margin-bottom: 16px; }
+/* Carrusel horizontal de las cards de estado */
+.a35-res-carrusel { --a35-visibles: 7; --a35-gap: 10px; position: relative; margin-bottom: 16px; padding-right: 64px; }
+/* padding-right: deja libre el espacio de la campana fija (campana.css, right 40px + 46px) */
 .a35-resumen {
     display: flex; gap: var(--a35-gap); overflow-x: auto; scroll-behavior: smooth;
     scroll-snap-type: x mandatory; scrollbar-width: none; padding: 2px;
@@ -38,17 +39,6 @@
     flex: 0 0 calc((100% - (var(--a35-visibles) - 1) * var(--a35-gap)) / var(--a35-visibles));
     scroll-snap-align: start;
 }
-/* Media card del borde: desenfocada */
-.a35-res-borde {
-    position: absolute; top: 0; bottom: 0; z-index: 1; pointer-events: none;
-    width: calc((100% - (var(--a35-visibles) - 1) * var(--a35-gap)) / var(--a35-visibles) / 2);
-    backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px);
-    transition: opacity .2s;
-}
-.a35-res-borde.der { right: 0; -webkit-mask-image: linear-gradient(to right, transparent, #000 40%); mask-image: linear-gradient(to right, transparent, #000 40%); }
-.a35-res-borde.izq { left: 0;  -webkit-mask-image: linear-gradient(to left,  transparent, #000 40%); mask-image: linear-gradient(to left,  transparent, #000 40%); }
-.a35-res-carrusel:not(.hay-izq) .a35-res-borde.izq,
-.a35-res-carrusel:not(.hay-der) .a35-res-borde.der { opacity: 0; }
 .a35-res-flecha {
     position: absolute; top: 50%; transform: translateY(-50%); z-index: 2;
     width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; cursor: pointer;
@@ -56,7 +46,7 @@
     box-shadow: 0 2px 8px rgba(0,0,0,.15);
 }
 .a35-res-flecha.izq { left: 6px; }
-.a35-res-flecha.der { right: 6px; }
+.a35-res-flecha.der { right: 70px; }
 .a35-res-flecha:hover { outline: 2px solid var(--a35-acento); }
 .a35-res-flecha[hidden] { display: none; }
 @media (max-width: 1200px) { .a35-res-carrusel { --a35-visibles: 5; } }
