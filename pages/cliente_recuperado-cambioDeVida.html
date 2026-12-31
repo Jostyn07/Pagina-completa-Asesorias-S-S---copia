@@ -643,8 +643,7 @@
                                 <div class="info-box">
                                     <div class="info-box-header">
                                         <span class="material-symbols-rounded">calendar_today</span>
-                                        <h3>Fechas de Cobertura (Calculadas automáticamente)</h3>
-                                        <span class="lock-icon">🔒</span>
+                                        <h3>Fechas de Cobertura</h3>
                                     </div>
                                     <div class="info-box-content">
                                         <div class="date-display">
@@ -657,17 +656,16 @@
                                         </div>
                                         <div class="date-display">
                                             <label>Fecha efectividad:</label>
-                                            <span id="displayFechaEfectividad">--/--/----</span>
+                                            <input type="date" id="fechaEfectividad" name="fechaEfectividad" class="form-control">
                                         </div>
                                         <small class="helper-text">
                                             <span class="material-symbols-rounded">info</span>
-                                            Estas fechas se calculan automáticamente para el próximo mes
+                                            La fecha de efectividad se propone para el 1 del próximo mes y se puede cambiar
                                         </small>
                                     </div>
                                     <!-- Hidden inputs para enviar en el form -->
                                     <input type="hidden" id="fechaInicialCobertura" name="fechaInicialCobertura">
                                     <input type="hidden" id="fechaFinalCobertura" name="fechaFinalCobertura">
-                                    <input type="hidden" id="fechaEfectividad" name="fechaEfectividad">
                                 </div>
                             </div>
                         </div>

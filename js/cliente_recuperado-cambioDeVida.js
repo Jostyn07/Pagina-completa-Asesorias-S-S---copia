@@ -35,7 +35,7 @@ async function buscarClientes(termino) {
             const palabras = termino.trim().split(/\s+/);
             let query = supabaseClient
                 .from('clientes')
-                .select('id, nombres, apellidos, email, telefono1')
+                .select('id, nombres, apellidos, email, telefono1, polizas(fecha_efectividad, created_at)')
                 .eq('archivado', false)
                 .limit(20);
 
@@ -55,11 +55,24 @@ async function buscarClientes(termino) {
                 return;
             }
 
+            // Año de efectividad de la póliza más reciente (la misma que se carga al seleccionar)
+            const anioEfectividad = (cliente) => {
+                const reciente = [...(cliente.polizas || [])]
+                    .sort((a, b) => new Date(b.created_at) - new Date(a.created_at))[0];
+                return Number(String(reciente?.fecha_efectividad || '').slice(0, 4)) || 0;
+            };
+            const nombre = (c) => `${c.nombres || ''} ${c.apellidos || ''}`.trim();
+
+            // Por nombre; si el nombre se repite, el año de efectividad más reciente primero
+            const ordenados = data
+                .map(c => ({ c, nombre: nombre(c), anio: anioEfectividad(c) }))
+                .sort((a, b) => a.nombre.localeCompare(b.nombre, 'es', { sensitivity: 'base' }) || b.anio - a.anio);
+
             select.innerHTML = '<option value="">Selecciona un cliente</option>';
-            data.forEach(cliente => {
+            ordenados.forEach(({ c: cliente, nombre: nom, anio }) => {
                 const option = document.createElement('option');
                 option.value = cliente.id;
-                option.textContent = `${cliente.nombres} ${cliente.apellidos} — ${cliente.telefono1 || cliente.email || ''}`;
+                option.textContent = `${nom} — ${anio || 'Sin póliza'} — ${cliente.telefono1 || cliente.email || ''}`;
                 select.appendChild(option);
             });
             select.disabled = false;
@@ -489,14 +502,11 @@ function calcularFechasAutomaticas(poliza) {
     const mes  = String(proximoMes.getMonth() + 1).padStart(2, '0');
     const dia  = String(proximoMes.getDate()).padStart(2, '0');
     const anio = proximoMes.getFullYear();
-    const fechaUS  = `${mes}/${dia}/${anio}`;
     const fechaISO = `${anio}-${mes}-${dia}`;
 
-    // Fecha efectividad: siempre el 1 del próximo mes
-    const spanEfec   = document.getElementById('displayFechaEfectividad');
-    const hiddenEfec = document.getElementById('fechaEfectividad');
-    if (spanEfec) spanEfec.textContent = fechaUS;
-    if (hiddenEfec) hiddenEfec.value   = fechaISO;
+    // Fecha efectividad: se propone el 1 del próximo mes; el operador la puede cambiar
+    const inputEfec = document.getElementById('fechaEfectividad');
+    if (inputEfec) inputEfec.value = fechaISO;
 
     // Fecha inicio y final: vienen de la póliza existente del cliente
     if (poliza) {
@@ -1372,6 +1382,8 @@ function inicializarQuill() {
 
 document.addEventListener('DOMContentLoaded', async function() {
     document.getElementById('tipoModificacion')?.addEventListener('change', aplicarFechaFinalCobertura);
+    // La fecha final depende del año de efectividad: se recalcula si la cambian a mano
+    document.getElementById('fechaEfectividad')?.addEventListener('change', aplicarFechaFinalCobertura);
 
     // 1. Editor de notas
     inicializarQuill();
